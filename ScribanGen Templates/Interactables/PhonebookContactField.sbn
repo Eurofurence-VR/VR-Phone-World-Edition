@@ -1,0 +1,10 @@
+// Scriban Template for Phonebook Contact Name Field (display only)
+//[FIELDS]
+        [SerializeField]
+        private TMP_InputField {{ model.method_name }}_Field;
+
+//[METHODS]
+private void _u_Set_{{ model.method_name }}(string value)
+{
+    {{ model.method_name }}_Field.text = value;
+}

@@ -1,0 +1,15 @@
+// Scriban Template for GoToCredits Button
+// Local-only navigation: switches THIS client to the credits screen.
+// Intentionally does NOT route through _u_InputDispatch (gated by _u_CanDispatch/authorized)
+// and is NOT broadcast to other players, so every visitor can open credits on their own client.
+//[METHODS]
+public void _u_{{ model.method_name }}()
+{
+    {{ api.flash_button }}((float){{ model.nx }}, (float){{ model.ny }}, (float){{ model.nx + model.nw }}, (float){{ model.ny + model.nh }});
+    if ({{ api.idx_credits_screen }} >= 0)
+    {
+        {{ api.field_pre_credits_screen }} = activeScreenIndex;
+        {{ api.field_pre_credits_frame }} = activeFrameIndex;
+        SetActiveByIndex({{ api.idx_credits_screen }}, {{ api.idx_credits_frame }} >= 0 ? {{ api.idx_credits_frame }} : 0);
+    }
+}

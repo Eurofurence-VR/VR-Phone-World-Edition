@@ -1,0 +1,18 @@
+// Scriban Template for ButtonCall
+//[DISPATCH]
+                    case "{{ model.name }}":
+                        if (({{ api.flag_in_call }} || {{ api.flag_is_ringing }}) && !{{ api.flag_incoming_call }})
+                            {{ api.sent_input }}("e"); // end command (tag wire format)
+                        else if ({{ api.flag_dial_enabled }})
+                            {{ api.sent_input }}("c" + {{ api.number_value }}); // call command (tag wire format)
+                        else if ({{ api.flag_incoming_call }})
+                            {{ api.sent_input }}("a"); // answer command (tag wire format)
+                        break;
+//[METHODS]
+public void _u_{{ model.method_name }}()
+{
+    {{ api.flash_button }}((float){{ model.nx }}, (float){{ model.ny }}, (float){{ model.nx + model.nw }}, (float){{ model.ny + model.nh }});
+    {{ api.input_dispatch }}("Button", "{{ model.screen_name }}", "{{ model.name }}", "{{ model.value }}");
+    if (Networking.IsClogged) { }
+    else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "{{ api.ev_receive_input }}", "Button", "{{ model.screen_name }}", "{{ model.name }}", "{{ model.value }}");
+}

@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VR Phone World Edition — Documentation</title>
+<style>
+  :root {
+    --bg:        #0a0c10;
+    --bg2:       #0f1218;
+    --bg3:       #141820;
+    --card:      #161c26;
+    --border:    #1e2a3a;
+    --accent:    #00d4ff;
+    --accent2:   #7b61ff;
+    --accent3:   #00ff9d;
+    --warn:      #ff6b35;
+    --text:      #c9d1d9;
+    --text-dim:  #6e7b8c;
+    --text-head: #e6edf3;
+    --code-bg:   #0d1117;
+    --tag-green: #1a3a2a;
+    --tag-blue:  #0d1f3a;
+    --tag-purple:#1a1030;
+    --tag-orange:#2a1a0d;
+    --glow:      0 0 20px rgba(0,212,255,0.15);
+    --glow2:     0 0 20px rgba(123,97,255,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ── Sidebar ── */
+  nav {
+    width: 260px;
+    min-width: 260px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 0 0 2rem 0;
+    display: flex;
+    flex-direction: column;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .nav-header {
+    padding: 1.5rem 1.25rem 1rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.75rem;
+  }
+
+  .nav-logo {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 0.3rem;
+  }
+
+  .nav-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1.3;
+  }
+
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.42rem 1.25rem;
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.83rem;
+    transition: color 0.15s, background 0.15s;
+    border-left: 2px solid transparent;
+    margin: 0.05rem 0;
+  }
+
+  nav a:hover {
+    color: var(--text-head);
+    background: rgba(0,212,255,0.05);
+    border-left-color: var(--accent);
+  }
+
+  nav .nav-icon { font-size: 0.9rem; opacity: 0.7; }
+
+  nav .nav-section {
+    padding: 1rem 1.25rem 0.3rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    opacity: 0.6;
+  }
+
+  /* ── Main content ── */
+  main {
+    flex: 1;
+    max-width: 960px;
+    padding: 3rem 3.5rem;
+    min-width: 0;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 24px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .hero h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--text-head);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 span { color: var(--accent); }
+
+  .hero-desc {
+    color: var(--text-dim);
+    font-size: 1rem;
+    max-width: 620px;
+    line-height: 1.65;
+  }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  .badge {
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    border: 1px solid;
+  }
+
+  .badge-blue  { background: var(--tag-blue);   color: var(--accent);  border-color: rgba(0,212,255,0.25); }
+  .badge-purple{ background: var(--tag-purple);  color: var(--accent2); border-color: rgba(123,97,255,0.25);}
+  .badge-green { background: var(--tag-green);   color: var(--accent3); border-color: rgba(0,255,157,0.25); }
+  .badge-orange{ background: var(--tag-orange);  color: var(--warn);    border-color: rgba(255,107,53,0.25);}
+
+  /* ── Sections ── */
+  section { margin-bottom: 3.5rem; }
+
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-head);
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  h2 .h2-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 1.5rem 0 0.75rem;
+  }
+
+  p { margin-bottom: 0.9rem; color: var(--text); }
+
+  /* ── Architecture diagram ── */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0;
+    align-items: center;
+    margin: 1.5rem 0;
+  }
+
+  .arch-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+  }
+
+  .arch-box.editor { border-color: rgba(123,97,255,0.4); box-shadow: var(--glow2); }
+  .arch-box.runtime { border-color: rgba(0,212,255,0.4); box-shadow: var(--glow); }
+
+  .arch-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    font-weight: 700;
+  }
+
+  .arch-label.editor { color: var(--accent2); }
+  .arch-label.runtime { color: var(--accent); }
+
+  .arch-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.82rem;
+    color: var(--text);
+  }
+
+  .arch-item .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-top: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .dot-purple { background: var(--accent2); }
+  .dot-cyan   { background: var(--accent); }
+  .dot-green  { background: var(--accent3); }
+
+  .arch-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0 1rem;
+    color: var(--text-dim);
+    font-size: 1.4rem;
+  }
+
+  .arch-arrow-label {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  /* ── Pipeline steps ── */
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 1.25rem 0;
+    position: relative;
+  }
+
+  .pipeline::before {
+    content: '';
+    position: absolute;
+    left: 17px;
+    top: 18px;
+    bottom: 18px;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--accent2), var(--accent), var(--accent3));
+    opacity: 0.3;
+  }
+
+  .pipeline-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-num {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .step-content { padding-top: 0.35rem; }
+  .step-title { font-weight: 600; color: var(--text-head); font-size: 0.9rem; margin-bottom: 0.2rem; }
+  .step-desc { font-size: 0.82rem; color: var(--text-dim); }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-head);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .card-desc { font-size: 0.82rem; color: var(--text-dim); }
+
+  .cards-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+  .cards-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+
+  /* ── Tables ── */
+  .table-wrap { overflow-x: auto; margin: 1rem 0; border-radius: 8px; border: 1px solid var(--border); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+
+  thead th {
+    background: var(--bg3);
+    color: var(--text-dim);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.65rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(0,212,255,0.03); }
+  tbody td { padding: 0.65rem 1rem; color: var(--text); vertical-align: top; }
+  tbody td:first-child { color: var(--text-head); }
+
+  /* ── Code ── */
+  code {
+    background: rgba(0,212,255,0.08);
+    color: var(--accent);
+    padding: 0.1em 0.4em;
+    border-radius: 4px;
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.82em;
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.1rem 1.25rem;
+    overflow-x: auto;
+    margin: 1rem 0;
+    position: relative;
+  }
+
+  pre code {
+    background: none;
+    color: var(--text);
+    padding: 0;
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  .pre-label {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.75rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    opacity: 0.6;
+  }
+
+  /* ── State machine ── */
+  .state-machine {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin: 1rem 0;
+    overflow-x: auto;
+  }
+
+  .sm-entry {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    margin-bottom: 0.3rem;
+    font-size: 0.82rem;
+  }
+
+  .sm-trigger {
+    min-width: 120px;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    color: var(--accent2);
+    font-weight: 600;
+    padding: 0.2rem 0.5rem 0.2rem 0;
+    flex-shrink: 0;
+  }
+
+  .sm-arrow { color: var(--text-dim); margin: 0 0.5rem; flex-shrink: 0; padding-top: 0.2rem; }
+  .sm-result { color: var(--text); padding-top: 0.2rem; }
+
+  .sm-result .flag {
+    display: inline-block;
+    background: var(--tag-blue);
+    color: var(--accent);
+    border: 1px solid rgba(0,212,255,0.2);
+    padding: 0.05rem 0.4rem;
+    border-radius: 4px;
+    font-size: 0.72rem;
+    margin-left: 0.4rem;
+    font-family: monospace;
+  }
+
+  /* ── Topic tree ── */
+  .topic-tree {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.1rem 1.25rem;
+    margin: 1rem 0;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.8rem;
+  }
+
+  .topic-line { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem; }
+  .topic-path { color: var(--accent); }
+  .topic-dir { color: var(--text-dim); font-size: 0.7rem; }
+  .topic-in  { color: var(--accent3); }
+  .topic-out { color: var(--warn); }
+  .topic-hb  { color: var(--accent2); }
+
+  /* ── File tree ── */
+  .file-tree {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 0.79rem;
+    line-height: 1.9;
+    overflow-x: auto;
+  }
+
+  .ft-dir  { color: var(--accent2); font-weight: 600; }
+  .ft-file { color: var(--text); }
+  .ft-gen  { color: var(--warn); }
+  .ft-comment { color: var(--text-dim); margin-left: 1rem; font-size: 0.72rem; }
+
+  .ft-row { display: flex; align-items: baseline; }
+  .ft-row .ft-comment { flex-shrink: 0; }
+
+  /* ── Callout ── */
+  .callout {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.9rem 1.1rem;
+    border-radius: 8px;
+    margin: 1rem 0;
+    font-size: 0.85rem;
+  }
+
+  .callout-warn  { background: rgba(255,107,53,0.08); border: 1px solid rgba(255,107,53,0.25); color: #f0a882; }
+  .callout-info  { background: rgba(0,212,255,0.06);  border: 1px solid rgba(0,212,255,0.2);   color: #7ecfea; }
+  .callout-green { background: rgba(0,255,157,0.06);  border: 1px solid rgba(0,255,157,0.2);   color: #70e8b0; }
+
+  .callout-icon { font-size: 1rem; flex-shrink: 0; }
+
+  /* ── Shader features ── */
+  .shader-features {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.65rem;
+    margin: 1rem 0;
+  }
+
+  .sf-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .sf-name { font-size: 0.8rem; font-weight: 600; color: var(--text-head); margin-bottom: 0.15rem; }
+  .sf-prop { font-family: monospace; font-size: 0.7rem; color: var(--accent); }
+
+  /* ── Network events ── */
+  .net-event {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    font-size: 0.83rem;
+  }
+
+  .net-name { font-family: monospace; color: var(--accent3); font-weight: 600; min-width: 140px; }
+  .net-rate {
+    background: var(--tag-purple);
+    color: var(--accent2);
+    border: 1px solid rgba(123,97,255,0.25);
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    min-width: 50px;
+    text-align: center;
+  }
+
+  .net-desc { color: var(--text-dim); }
+
+  /* ── User list ── */
+  .user-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+  .user-tag {
+    background: var(--tag-green);
+    color: var(--accent3);
+    border: 1px solid rgba(0,255,157,0.2);
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /* ── Hologram sections ── */
+  .holo-section {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+  }
+
+  .holo-header {
+    background: var(--bg3);
+    padding: 0.75rem 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .holo-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 800;
+    background: rgba(123,97,255,0.2);
+    color: var(--accent2);
+  }
+
+  .holo-title { font-weight: 700; font-size: 0.88rem; color: var(--text-head); }
+  .holo-body  { padding: 1rem 1.1rem; font-size: 0.84rem; }
+  .holo-body ul { padding-left: 1.25rem; }
+  .holo-body li { margin-bottom: 0.3rem; color: var(--text); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2d3748; }
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<nav>
+  <div class="nav-header">
+    <div class="nav-logo">OT&T Labs</div>
+    <div class="nav-title">VR Phone<br>World Edition</div>
+  </div>
+
+  <div class="nav-section">Overview</div>
+  <a href="#architecture"><span class="nav-icon">🏗️</span> Architecture</a>
+  <a href="#workflow"><span class="nav-icon">⚡</span> Workflow</a>
+
+  <div class="nav-section">Editor Tools</div>
+  <a href="#layout"><span class="nav-icon">📐</span> Layout Asset</a>
+  <a href="#baker"><span class="nav-icon">🎨</span> Atlas Baker</a>
+  <a href="#scriban"><span class="nav-icon">⚙️</span> Scriban Templates</a>
+  <a href="#canvas-builder"><span class="nav-icon">🧱</span> Canvas Builder</a>
+  <a href="#scene-ref"><span class="nav-icon">🔗</span> Scene Reference</a>
+  <a href="#hologram"><span class="nav-icon">✨</span> Hologram Setup</a>
+
+  <div class="nav-section">Runtime</div>
+  <a href="#controller"><span class="nav-icon">🎮</span> VRPhoneController</a>
+  <a href="#mqtt"><span class="nav-icon">📡</span> MQTT Integration</a>
+  <a href="#networking"><span class="nav-icon">🌐</span> Networking</a>
+
+  <div class="nav-section">Assets</div>
+  <a href="#shaders"><span class="nav-icon">💡</span> Shaders &amp; Materials</a>
+  <a href="#atlas"><span class="nav-icon">🗺️</span> Texture Atlas</a>
+  <a href="#files"><span class="nav-icon">📁</span> File Reference</a>
+</nav>
+
+<!-- ── Content ── -->
+<main>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-eyebrow">OT&amp;T Labs · VRChat · UdonSharp</div>
+    <h1>VR Phone <span>World Edition</span></h1>
+    <p class="hero-desc">A production-grade VR phone UI system for VRChat. Features MQTT-driven real call state, a pre-baked texture atlas renderer, a Scriban template code-generation pipeline, and hologram wireframe shader effects.</p>
+    <div class="badge-row">
+      <span class="badge badge-blue">UdonSharp</span>
+      <span class="badge badge-purple">ScribanGen</span>
+      <span class="badge badge-green">MQTT</span>
+      <span class="badge badge-orange">Atlas Renderer</span>
+      <span class="badge badge-blue">VRChat SDK</span>
+      <span class="badge badge-purple">Hologram Shader</span>
+    </div>
+  </div>
+
+  <!-- Architecture -->
+  <section id="architecture">
+    <h2><span class="h2-icon" style="background:rgba(123,97,255,0.15)">🏗️</span> Architecture Overview</h2>
+    <p>The system is split into an <strong>editor-time build pipeline</strong> and a <strong>runtime UdonSharp behaviour</strong>. The phone screen is <strong>not a real-time canvas</strong> — it is a flat quad with a custom shader that pans and zooms over a pre-baked texture atlas. Switching screens or call states simply updates the UV rect on the shader.</p>
+
+    <div class="arch-grid">
+      <div class="arch-box editor">
+        <div class="arch-label editor">Editor Time · Build Pipeline</div>
+        <div class="arch-item"><span class="dot dot-purple"></span><div><strong>VRPhoneUIAtlasLayout</strong><br><span style="font-size:0.77rem;color:var(--text-dim)">ScriptableObject — single source of truth</span></div></div>
+        <div class="arch-item"><span class="dot dot-purple"></span><div><strong>VRPhoneUIAtlasBaker</strong><br><span style="font-size:0.77rem;color:var(--text-dim)">Composites atlas PNG + renders .sbn templates → .cs</span></div></div>
+        <div class="arch-item"><span class="dot dot-purple"></span><div><strong>VRPhoneUICanvasBuilder_Internal</strong><br><span style="font-size:0.77rem;color:var(--text-dim)">Builds invisible world-space hit buttons</span></div></div>
+      </div>
+
+      <div class="arch-arrow">
+        <span>↓</span>
+        <span class="arch-arrow-label">scene / build</span>
+      </div>
+
+      <div class="arch-box runtime">
+        <div class="arch-label runtime">Scene / Runtime</div>
+        <div class="arch-item"><span class="dot dot-cyan"></span><div><strong>Render Quad + UI Shader</strong><br><span style="font-size:0.77rem;color:var(--text-dim)">Samples UV rect from atlas texture</span></div></div>
+        <div class="arch-item"><span class="dot dot-cyan"></span><div><strong>World-Space Canvas</strong><br><span style="font-size:0.77rem;color:var(--text-dim)">Invisible buttons → VRPhoneController</span></div></div>
+        <div class="arch-item"><span class="dot dot-green"></span><div><strong>VRPhoneController (generated)</strong><br><span style="font-size:0.77rem;color:var(--text-dim)">MQTT state machine + network sync</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Workflow -->
+  <section id="workflow">
+    <h2><span class="h2-icon" style="background:rgba(0,212,255,0.1)">⚡</span> Workflow: Layout → Runtime</h2>
+    <div class="pipeline">
+      <div class="pipeline-step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Define Layout</div>
+          <div class="step-desc">Create or modify the <code>VRPhoneUIAtlasLayout</code> ScriptableObject — add screens, frames, layers, and interactables.</div>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Bake the Atlas</div>
+          <div class="step-desc">Open the Canvas Builder window → baker composites all layer images into <code>VRPhoneUI.png</code> and writes UV data to <code>VRPhoneUI.json</code>.</div>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">Generate Code (Scriban)</div>
+          <div class="step-desc">The baker feeds atlas data into <code>VRPhone Scriban Template.sbn</code> and writes the complete <code>VRPhoneController.cs</code> — do not edit this file by hand.</div>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">Build the Canvas</div>
+          <div class="step-desc"><code>VRPhoneUICanvasBuilder_Internal.Build()</code> creates invisible world-space Unity buttons aligned to the atlas UV coordinates.</div>
+        </div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">Runtime</div>
+          <div class="step-desc">UdonMQTT delivers call state; <code>VRPhoneController</code> updates the shader UV rect and network-syncs the state to all players.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Layout Asset -->
+  <section id="layout">
+    <h2><span class="h2-icon" style="background:rgba(0,255,157,0.1)">📐</span> Layout Asset — VRPhoneUIAtlasLayout</h2>
+    <p><strong>Script:</strong> <code>Runtime/VRPhoneUIAtlasLayout.cs</code> &nbsp;·&nbsp; <strong>Type:</strong> <code>ScriptableObject</code></p>
+    <p>The single source of truth for the entire phone UI. Both the atlas baker and the code generator read from it exclusively.</p>
+
+    <h3>Data Hierarchy</h3>
+    <pre><code>VRPhoneUIAtlasLayout
+└── screens[]            (Screen)
+    ├── frames[]         (Frame)
+    │   └── layers[]     (Layer)   ← Texture / Sprite / Text / SolidColor
+    └── interactables[]  (Interactable)
+        └── options      (ButtonOptions / TMPInputFieldOptions / TMPOutputFieldOptions / ScrollOptions)</code></pre>
+
+    <h3>Key Properties</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Property</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>atlasWidth / atlasHeight</code></td><td>Output atlas resolution (default 2048×2048)</td></tr>
+          <tr><td><code>mainScriptFileName</code></td><td>Name of the generated UdonSharp file</td></tr>
+          <tr><td><code>outputFolder</code></td><td>Where the generated <code>.cs</code> is written</td></tr>
+          <tr><td><code>mainScribanTemplate</code></td><td>Path to the root <code>.sbn</code> template file</td></tr>
+          <tr><td><code>mainScreen / callScreen / maintenanceModeScreen</code></td><td>Named indices into the <code>screens</code> array</td></tr>
+          <tr><td><code>idleFrame / dialingFrame / incomingFrame / inCallFrame / callEndedFrame</code></td><td>Named indices into a screen's <code>frames</code> array</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cards-2">
+      <div class="card">
+        <div class="card-title">Layer Types</div>
+        <div class="card-desc"><code>Texture</code> &nbsp;·&nbsp; <code>Sprite</code> &nbsp;·&nbsp; <code>Text</code> &nbsp;·&nbsp; <code>SolidColor</code></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Interactable Types</div>
+        <div class="card-desc"><code>Button</code> &nbsp;·&nbsp; <code>InputField</code> &nbsp;·&nbsp; <code>OutputField</code> &nbsp;·&nbsp; <code>ScrollVertical</code> &nbsp;·&nbsp; <code>ScrollHorizontal</code></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Atlas Baker -->
+  <section id="baker">
+    <h2><span class="h2-icon" style="background:rgba(255,107,53,0.1)">🎨</span> Atlas Baker</h2>
+    <p><strong>Script:</strong> <code>Editor/VRPhoneUIAtlasBaker.cs</code></p>
+    <p>The baker has two distinct responsibilities triggered from the Canvas Builder window.</p>
+
+    <div class="cards-2">
+      <div class="card">
+        <div class="card-title">1 — Texture Baking</div>
+        <div class="card-desc">Composites all layers from every frame of every screen into a single <code>VRPhoneUI.png</code> atlas, then writes pixel coordinates and normalised UV rects for each frame and interactable to <code>VRPhoneUI.json</code>.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">2 — Code Generation</div>
+        <div class="card-desc">Reads the JSON, loads the root <code>.sbn</code> template, builds a Scriban context, renders via <code>TryRenderTemplateText()</code>, and writes the result to <code>outputFolder/mainScriptFileName.cs</code>.</div>
+      </div>
+    </div>
+
+    <div class="callout callout-warn">
+      <span class="callout-icon">⚠️</span>
+      <div><strong>Do not edit <code>VRPhoneController.cs</code> by hand.</strong> It is fully generated from the Scriban templates. Any manual edits will be overwritten on the next bake. Edit the <code>.sbn</code> templates instead.</div>
+    </div>
+  </section>
+
+  <!-- Scriban -->
+  <section id="scriban">
+    <h2><span class="h2-icon" style="background:rgba(123,97,255,0.15)">⚙️</span> Scriban Code Generation</h2>
+    <p>Templates live in <code>ScribanGen Templates/</code>. The root template generates the entire <code>VRPhoneController</code> class; interactable partials are conditionally included based on which interactable types exist in the layout.</p>
+
+    <h3>Root Template Variables</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Variable</th><th>Expands To</th></tr></thead>
+        <tbody>
+          <tr><td><code>class_name</code></td><td>Value of <code>mainScriptFileName</code></td></tr>
+          <tr><td><code>partials.Button</code></td><td>Included when any Button interactable exists</td></tr>
+          <tr><td><code>partials.InputField</code></td><td>Included when any InputField interactable exists</td></tr>
+          <tr><td><code>partials.OutputField</code></td><td>Included when any OutputField interactable exists</td></tr>
+          <tr><td><code>partials.ScrollVertical / ScrollHorizontal</code></td><td>Scroll UI stubs</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Interactable Partial Templates</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Template</th><th>Generates</th></tr></thead>
+        <tbody>
+          <tr><td><code>Interactables/Button.sbn</code></td><td><code>public void _u_&lt;MethodName&gt;()</code> — flashes button, calls <code>_u_InputDispatch</code>, sends network event</td></tr>
+          <tr><td><code>Interactables/InputField.sbn</code></td><td><code>TMP_InputField</code> field + read method + network dispatch</td></tr>
+          <tr><td><code>Interactables/NumberField.sbn</code></td><td>Synced digit input field with <code>ReceiveDigit()</code> network-callable</td></tr>
+          <tr><td><code>Interactables/OutputField.sbn</code></td><td>Read-only <code>TMP_Text</code> field + setter method</td></tr>
+          <tr><td><code>Screens/Screens.sbn</code></td><td>Screen <code>GameObject</code> reference fields</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout callout-info">
+      <span class="callout-icon">ℹ️</span>
+      <div>Each interactable template receives: <code>model.method_name</code>, <code>model.nx / ny / nw / nh</code> (normalised atlas rect), <code>model.screen_name</code>, <code>model.name</code>, <code>model.value</code>.</div>
+    </div>
+  </section>
+
+  <!-- Canvas Builder -->
+  <section id="canvas-builder">
+    <h2><span class="h2-icon" style="background:rgba(0,212,255,0.1)">🧱</span> Canvas Builder</h2>
+    <p>
+      <strong>Editor window:</strong> <code>VRPhoneUIAtlasLayoutWindow.cs</code> &nbsp;·&nbsp;
+      <strong>Core logic:</strong> <code>VRPhoneUICanvasBuilder_Internal.cs</code> &nbsp;·&nbsp;
+      <strong>Custom inspector:</strong> <code>VRPhoneUICanvasBuilderEditor.cs</code>
+    </p>
+    <p>Open via the <strong>"Open Canvas Builder"</strong> button in the <code>VRPhoneUICanvasBuilder</code> inspector.</p>
+
+    <h3>What it builds</h3>
+    <p><code>Build()</code> constructs a world-space Unity Canvas parented to <code>canvasRoot</code>:</p>
+    <div class="cards-2">
+      <div class="card">
+        <div class="card-title">Button placement</div>
+        <div class="card-desc">For every <code>Interactable</code>, places an invisible Unity button (<code>alpha = 0.001</code>) at the world-space position derived from normalised atlas coordinates.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Canvas settings</div>
+        <div class="card-desc">Offset <code>0.0015 m</code> forward from render quad to avoid z-fighting. Scale: <code>1000</code> UI units per meter.</div>
+      </div>
+    </div>
+    <div class="callout callout-green">
+      <span class="callout-icon">🔄</span>
+      <div><strong>Auto-rebuild:</strong> The window monitors the layout asset for changes and will automatically rebuild the canvas when interactable positions change.</div>
+    </div>
+  </section>
+
+  <!-- Scene Reference -->
+  <section id="scene-ref">
+    <h2><span class="h2-icon" style="background:rgba(0,255,157,0.08)">🔗</span> Scene Reference System</h2>
+    <p><strong>Script:</strong> <code>SceneComponents/VRPhoneUICanvasBuilder.cs</code> &nbsp;·&nbsp; <strong>Type:</strong> Editor-only MonoBehaviour (stripped at build time)</p>
+    <p>The glue between the layout asset and the scene. Scene object references are tracked by <strong>GUID</strong> so they survive rename and move operations between editor sessions.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Field</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>atlasLayout</code></td><td>The <code>VRPhoneUIAtlasLayout</code> ScriptableObject</td></tr>
+          <tr><td><code>renderQuadRenderer</code></td><td>The <code>Renderer</code> component on the phone screen quad</td></tr>
+          <tr><td><code>targetScreenController</code></td><td>The <code>UdonBehaviour</code> (<code>VRPhoneController</code>) to receive input</td></tr>
+          <tr><td><code>canvasRoot</code></td><td>Parent <code>Transform</code> where the canvas hierarchy is generated</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- VRPhoneController -->
+  <section id="controller">
+    <h2><span class="h2-icon" style="background:rgba(0,212,255,0.1)">🎮</span> Runtime: VRPhoneController</h2>
+    <p>
+      <strong>Script:</strong> <code>Udon/VRPhoneController.cs</code> <em>(generated — do not edit manually)</em><br>
+      <strong>Sync mode:</strong> <code>BehaviourSyncMode.Manual</code> &nbsp;·&nbsp; <strong>Execution order:</strong> <code>9999</code>
+    </p>
+
+    <h3>Call State Machine</h3>
+    <p>MQTT messages arrive, are parsed as JSON, and dispatched through the state machine which updates both the shader UV and the network state.</p>
+    <div class="state-machine">
+      <div style="font-size:0.72rem;color:var(--text-dim);margin-bottom:0.75rem;letter-spacing:0.08em;text-transform:uppercase;">MQTT state → Screen / Frame</div>
+      <div class="sm-entry"><span class="sm-trigger">"reset"</span><span class="sm-arrow">→</span><span class="sm-result">main screen, idle frame</span></div>
+      <div class="sm-entry"><span class="sm-trigger">"idle"</span><span class="sm-arrow">→</span><span class="sm-result">main screen, idle frame</span></div>
+      <div class="sm-entry"><span class="sm-trigger">"dialing"</span><span class="sm-arrow">→</span><span class="sm-result">call screen, dialing frame</span></div>
+      <div class="sm-entry"><span class="sm-trigger">"incoming"</span><span class="sm-arrow">→</span><span class="sm-result">call screen, incoming frame <span class="flag">incomingCall = true</span></span></div>
+      <div class="sm-entry"><span class="sm-trigger">"ringing"</span><span class="sm-arrow">→</span><span class="sm-result">no screen change <span class="flag">isRinging = true</span></span></div>
+      <div class="sm-entry"><span class="sm-trigger">"incall"</span><span class="sm-arrow">→</span><span class="sm-result">call screen, inCall frame <span class="flag">inCall = true</span></span></div>
+      <div class="sm-entry"><span class="sm-trigger">"ended"</span><span class="sm-arrow">→</span><span class="sm-result">call screen, callEnded frame</span></div>
+      <div class="sm-entry"><span class="sm-trigger">"busy"</span><span class="sm-arrow">→</span><span class="sm-result">update status text</span></div>
+      <div class="sm-entry"><span class="sm-trigger">"maintenance"</span><span class="sm-arrow">→</span><span class="sm-result">maintenance screen</span></div>
+      <div class="sm-entry"><span class="sm-trigger">"dtmf"</span><span class="sm-arrow">→</span><span class="sm-result">append digit to status text</span></div>
+      <div class="sm-entry"><span class="sm-trigger">"sipmsg"</span><span class="sm-arrow">→</span><span class="sm-result">append SIP message to status</span></div>
+      <div style="margin-top:0.9rem;padding-top:0.75rem;border-top:1px solid var(--border);font-size:0.78rem;color:var(--text-dim);">
+        → <code>ApplyVisuals()</code> writes shader <code>_MainTex_ST</code> UV rect &nbsp;→&nbsp; <code>SendCustomNetworkEvent(All, SyncCallState)</code>
+      </div>
+    </div>
+
+    <h3>Input Dispatch</h3>
+    <pre><code>Button pressed → _u_InputDispatch(type, screen, name, value)
+  │
+  ├─ Guard: player authorised + correct screen active
+  │
+  ├─ "Button0"–"9", "ButtonStar", "ButtonHash", "ButtonPlus"
+  │     → publish DTMF command via MQTT
+  │
+  └─ "ButtonCall"
+        ├─ if inCall or ringing  → send "end"
+        ├─ if incomingCall       → send "answer"
+        └─ otherwise            → send "call" with number field value</code></pre>
+
+    <h3>Key Methods</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>Start()</code></td><td>Init MaterialPropertyBlock, setup MQTT topics, set initial screen</td></tr>
+          <tr><td><code>_u_UpdateLoop()</code></td><td>Timed loop: subscribe, retry, publish discovery, handle maintenance</td></tr>
+          <tr><td><code>ApplyVisuals()</code></td><td>Write UV rect to shader via MaterialPropertyBlock</td></tr>
+          <tr><td><code>SetActiveByIndex(screen, frame)</code></td><td>Switch active screen and frame, activate screen GameObjects</td></tr>
+          <tr><td><code>_u_FlashButton(nx, ny, nw, nh)</code></td><td>Set <code>_InvertRect</code> on shader for press feedback, then clear</td></tr>
+          <tr><td><code>ReceiveInput(...)</code></td><td>Network-callable: receive input from remote players</td></tr>
+          <tr><td><code>SyncCallState(...)</code></td><td>Network-callable: receive state sync from owner</td></tr>
+          <tr><td><code>ReceiveDigit(digit)</code></td><td>Network-callable: receive digit from remote player</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- MQTT -->
+  <section id="mqtt">
+    <h2><span class="h2-icon" style="background:rgba(0,255,157,0.08)">📡</span> MQTT Integration</h2>
+    <p><strong>Manager:</strong> <code>UdonMQTTManager</code> from the <code>de.ott-labs.udonmqtt</code> package</p>
+    <p>The phone communicates with a real SIP/phone bridge server over MQTT. The owner player drives all MQTT communication.</p>
+
+    <h3>Topic Structure</h3>
+    <div class="topic-tree">
+      <div class="topic-line"><span class="topic-out">↑ OUT</span><span class="topic-path">udonmqtt/vrphone/command/&lt;uuid&gt;</span><span class="topic-dir">— outbound commands (button presses)</span></div>
+      <div class="topic-line"><span class="topic-in">↓ IN &nbsp;</span><span class="topic-path">udonmqtt/vrphone/state/&lt;uuid&gt;</span><span class="topic-dir">— inbound state updates (call status)</span></div>
+      <div class="topic-line"><span class="topic-hb">♡ HB &nbsp;</span><span class="topic-path">udonmqtt/vrphone/discovery/&lt;uuid&gt;</span><span class="topic-dir">— heartbeat / device presence</span></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-top:1rem;">
+      <div>
+        <h3>Command Messages (outbound)</h3>
+        <pre style="margin-top:0.5rem"><span class="pre-label">JSON</span><code>{ "c": "call",   "n": "+1234567890" }
+{ "c": "answer" }
+{ "c": "end" }
+{ "c": "dtmf",   "d": "1" }
+{ "c": "reset" }
+{ "c": "heartbeat" }</code></pre>
+      </div>
+      <div>
+        <h3>State Messages (inbound)</h3>
+        <pre style="margin-top:0.5rem"><span class="pre-label">JSON</span><code>{ "s": "idle", "n": "" }
+{ "s": "dial", "n": "+..." }
+{ "s": "inc",  "n": "+...", "dn": "Caller" }
+{ "s": "call" / "end" / "busy" / "ring" ... }
+{ "s": "hb",   "n": "" }</code></pre>
+      </div>
+    </div>
+
+    <h3>Whitelisted Users</h3>
+    <p>Only the following VRChat display names may operate the phone:</p>
+    <div class="user-list">
+      <span class="user-tag">VR Phone</span>
+      <span class="user-tag">EurofurenceVR</span>
+    </div>
+  </section>
+
+  <!-- Networking -->
+  <section id="networking">
+    <h2><span class="h2-icon" style="background:rgba(0,212,255,0.08)">🌐</span> Networking</h2>
+    <p>VRChat networking uses <code>BehaviourSyncMode.Manual</code> with <code>SendCustomNetworkEvent</code>. The phone owner drives all state changes; late joiners receive state via synced variables.</p>
+
+    <div class="net-event">
+      <span class="net-name">ReceiveInput</span>
+      <span class="net-rate">5 ev/s</span>
+      <span class="net-desc">Replicate button presses to all players</span>
+    </div>
+    <div class="net-event">
+      <span class="net-name">SyncCallState</span>
+      <span class="net-rate">5 ev/s</span>
+      <span class="net-desc">Replicate screen / frame / text state to all players</span>
+    </div>
+    <div class="net-event">
+      <span class="net-name">ReceiveDigit</span>
+      <span class="net-rate">8 ev/s</span>
+      <span class="net-desc">Replicate digit input from NumberField</span>
+    </div>
+
+    <div class="callout callout-info" style="margin-top:1rem">
+      <span class="callout-icon">ℹ️</span>
+      <div>Late joiners receive current state via the synced variables <code>_activeScreenIndexSynced</code> and <code>_activeFrameIndexSynced</code>. Ownership is re-evaluated in <code>OnPlayerJoined</code>.</div>
+    </div>
+  </section>
+
+  <!-- Hologram -->
+  <section id="hologram">
+    <h2><span class="h2-icon" style="background:rgba(123,97,255,0.12)">✨</span> Hologram Setup Window</h2>
+    <p><strong>Script:</strong> <code>Editor/HologramSetupWindow.cs</code> (698 lines) &nbsp;·&nbsp; Open via <strong>Tools → VR Phone → Hologram Setup</strong></p>
+    <p>A dedicated editor window that generates all assets needed by the wireframe hologram shader.</p>
+
+    <div class="holo-section">
+      <div class="holo-header"><div class="holo-num">1</div><div class="holo-title">Noise &amp; Color Ramp Textures</div></div>
+      <div class="holo-body">
+        Procedurally generates two textures:
+        <ul>
+          <li><code>Hologram_Noise.png</code> — FBM (Fractional Brownian Motion) using layered value noise. Controls: octaves, frequency, amplitude, lacunarity, gain.</li>
+          <li><code>Hologram_ColorRamp.png</code> — A gradient texture. Controls: color stops, brightness, contrast, saturation, hue shift.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="holo-section">
+      <div class="holo-header"><div class="holo-num">2</div><div class="holo-title">Wireframe Mask</div></div>
+      <div class="holo-body">
+        <code>BakeWireframeMask()</code> rasterises the mesh's triangle edges into UV space using soft anti-aliased line drawing. Produces <code>Hologram_WireframeMask.png</code> — used by the wireframe shader to confine the hologram effect to mesh edges.
+      </div>
+    </div>
+
+    <div class="holo-section">
+      <div class="holo-header"><div class="holo-num">3</div><div class="holo-title">Barycentric UV2</div></div>
+      <div class="holo-body">
+        <code>BuildBakedMesh()</code> explodes shared vertices so each triangle has unique vertices, then writes barycentric coordinates (<code>0,0,1 / 0,1,0 / 1,0,0</code>) into the <code>uv2</code> channel. The resulting mesh asset is used by <code>VR Phone Hologram Wireframe Auto.shader</code> which computes edge proximity in the fragment shader — <strong>no geometry stage required</strong>.
+      </div>
+    </div>
+  </section>
+
+  <!-- Shaders -->
+  <section id="shaders">
+    <h2><span class="h2-icon" style="background:rgba(255,107,53,0.08)">💡</span> Shaders &amp; Materials</h2>
+
+    <h3>VR Phone UI Shader — <code>VR Phone UI #3.shader</code></h3>
+    <p>The main display shader. The UV pan/zoom driven by <code>_MainTex_ST</code> is what makes atlas frame switching work.</p>
+    <div class="shader-features">
+      <div class="sf-item"><div class="sf-name">UV Atlas Frame</div><div class="sf-prop">_MainTex_ST</div></div>
+      <div class="sf-item"><div class="sf-name">CRT Phosphor Mask</div><div class="sf-prop">_ScanlineEnable</div></div>
+      <div class="sf-item"><div class="sf-name">Film Noise</div><div class="sf-prop">_NoiseEnable</div></div>
+      <div class="sf-item"><div class="sf-name">Vignette</div><div class="sf-prop">_VignetteEnable</div></div>
+      <div class="sf-item"><div class="sf-name">Cyberpunk Glitch</div><div class="sf-prop">always active</div></div>
+      <div class="sf-item"><div class="sf-name">Anti-Moiré</div><div class="sf-prop">built into UV sample</div></div>
+      <div class="sf-item"><div class="sf-name">Button Press Invert</div><div class="sf-prop">_InvertEnable + _InvertRect</div></div>
+      <div class="sf-item"><div class="sf-name">Tint</div><div class="sf-prop">_Tint</div></div>
+      <div class="sf-item"><div class="sf-name">Screen Flicker</div><div class="sf-prop">_FlickerStrength</div></div>
+    </div>
+
+    <div class="callout callout-info" style="margin-top:0.5rem">
+      <span class="callout-icon">💡</span>
+      <div>Button press feedback works by having <code>_u_FlashButton</code> set <code>_InvertRect</code> to the button's normalised atlas rect for <code>buttonFlashDuration</code> seconds, then clearing it. The shader inverts the pixel colour within that rect.</div>
+    </div>
+
+    <h3>Hologram Wireframe Shader — <code>VR Phone Hologram Wireframe Auto.shader</code></h3>
+    <p>Uses UV2 barycentric coordinates (baked by the Hologram Setup Window) to compute per-fragment distance to the nearest triangle edge. Applies edge glow, noise texture overlay, color ramp lookup, and Fresnel rim effect.</p>
+
+    <h3>Materials</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Material</th><th>Variant</th></tr></thead>
+        <tbody>
+          <tr><td><code>VR Phone UI PC.mat</code></td><td>Full quality — all effects enabled</td></tr>
+          <tr><td><code>VR Phone UI Mobile.mat</code></td><td>Simplified for Quest / mobile</td></tr>
+          <tr><td><code>VR Phone UI Combo (LOD300 PC / LOD100 Mobile).mat</code></td><td>Adaptive LOD — PC and Quest in one material</td></tr>
+          <tr><td><code>VR Phone Model Wireframe PC.mat</code></td><td>Hologram wireframe, PC quality</td></tr>
+          <tr><td><code>VR Phone Model Wireframe Mobile.mat</code></td><td>Hologram wireframe, Quest optimised</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Atlas -->
+  <section id="atlas">
+    <h2><span class="h2-icon" style="background:rgba(0,255,157,0.08)">🗺️</span> Texture Atlas System</h2>
+    <p><strong>Atlas texture:</strong> <code>Textures/Atlas Output/VRPhoneUI.png</code> (4096×4096) &nbsp;·&nbsp; <strong>Atlas data:</strong> <code>Textures/Atlas Output/VRPhoneUI.json</code></p>
+    <p>All UI screens and frames are packed into a single texture. The JSON stores pixel coordinates and normalised UV rects for every frame and interactable.</p>
+
+    <pre><span class="pre-label">VRPhoneUI.json</span><code>{
+  "atlasWidth": 4096,
+  "atlasHeight": 4096,
+  "screens": [
+    {
+      "name": "Main Screen",
+      "frames": [
+        { "name": "Online",  "x": 2048, "y": 0, "w": 1024, "h": 1024,
+          "nx": 0.5, "ny": 0.0, "nw": 0.25, "nh": 0.25 },
+        { "name": "Offline", "x": 3072, "y": 0, "w": 1024, "h": 1024,
+          "nx": 0.75, "ny": 0.0, "nw": 0.25, "nh": 0.25 }
+      ],
+      "interactables": [
+        { "name": "Button1", "type": "Button", "value": "1",
+          "nx": 0.1, "ny": 0.2, "nw": 0.05, "nh": 0.05 }
+      ]
+    }
+  ]
+}</code></pre>
+    <p>Source art tiles live in <code>Textures/Atlas Tiles/</code> and are composited by the baker at build time.</p>
+  </section>
+
+  <!-- Files -->
+  <section id="files">
+    <h2><span class="h2-icon" style="background:rgba(0,212,255,0.08)">📁</span> File Reference</h2>
+    <div class="file-tree">
+<span class="ft-dir">Assets/OT&amp;T Labs/VR Phone World Edition/</span>
+│
+├── <span class="ft-dir">Runtime/</span>
+│   ├── <span class="ft-file">VRPhoneUIAtlasLayout.cs</span>    <span class="ft-comment">← Layout data ScriptableObject</span>
+│   └── <span class="ft-file">VRPhoneUILayerConfig.cs</span>    <span class="ft-comment">← Per-layer UV/alpha config</span>
+│
+├── <span class="ft-dir">Editor/</span>
+│   ├── <span class="ft-file">VRPhoneUIAtlasLayoutWindow.cs</span>       <span class="ft-comment">← Main editor window</span>
+│   ├── <span class="ft-file">VRPhoneUIAtlasBaker.cs</span>              <span class="ft-comment">← Atlas baking + code generation</span>
+│   ├── <span class="ft-file">VRPhoneUICanvasBuilder_Internal.cs</span>  <span class="ft-comment">← World-space canvas construction</span>
+│   ├── <span class="ft-file">VRPhoneUICanvasBuilderEditor.cs</span>     <span class="ft-comment">← Custom inspector</span>
+│   └── <span class="ft-file">HologramSetupWindow.cs</span>              <span class="ft-comment">← Hologram asset generation</span>
+│
+├── <span class="ft-dir">SceneComponents/</span>
+│   └── <span class="ft-file">VRPhoneUICanvasBuilder.cs</span>  <span class="ft-comment">← Editor-only scene glue component</span>
+│
+├── <span class="ft-dir">Udon/</span>
+│   └── <span class="ft-gen">VRPhoneController.cs</span>       <span class="ft-comment">← ⚠ GENERATED — do not edit manually</span>
+│
+├── <span class="ft-dir">ScribanGen Templates/</span>
+│   ├── <span class="ft-file">VRPhone Scriban Template.sbn</span>  <span class="ft-comment">← Root code generation template</span>
+│   ├── <span class="ft-dir">Interactables/</span>
+│   │   ├── <span class="ft-file">Button.sbn</span>
+│   │   ├── <span class="ft-file">InputField.sbn</span>
+│   │   ├── <span class="ft-file">NumberField.sbn</span>
+│   │   ├── <span class="ft-file">OutputField.sbn</span>
+│   │   ├── <span class="ft-file">ScrollVertical.sbn</span>
+│   │   └── <span class="ft-file">ScrollHorizontal.sbn</span>
+│   └── <span class="ft-dir">Screens/</span>
+│       └── <span class="ft-file">Screens.sbn</span>
+│
+├── <span class="ft-dir">Shaders/</span>
+│   ├── <span class="ft-file">VR Phone UI #3.shader</span>
+│   └── <span class="ft-file">VR Phone Hologram Wireframe Auto.shader</span>
+│
+├── <span class="ft-dir">Materials/</span>
+│   ├── <span class="ft-file">VR Phone UI PC.mat</span>
+│   ├── <span class="ft-file">VR Phone UI Mobile.mat</span>
+│   ├── <span class="ft-file">VR Phone UI Combo (LOD300 PC and LOD100 Mobile).mat</span>
+│   ├── <span class="ft-file">VR Phone Model Wireframe PC.mat</span>
+│   └── <span class="ft-file">VR Phone Model Wireframe Mobile.mat</span>
+│
+└── <span class="ft-dir">Textures/</span>
+    ├── <span class="ft-dir">Atlas Output/</span>
+    │   ├── <span class="ft-file">VRPhoneUI.png</span>            <span class="ft-comment">← Baked atlas (4096×4096)</span>
+    │   └── <span class="ft-file">VRPhoneUI.json</span>           <span class="ft-comment">← UV data + interactable coordinates</span>
+    ├── <span class="ft-dir">Atlas Tiles/</span>                   <span class="ft-comment">← Source art for baker</span>
+    └── <span class="ft-dir">Hologram/</span>
+        ├── <span class="ft-file">Hologram_Noise.png</span>
+        ├── <span class="ft-file">Hologram_ColorRamp.png</span>
+        └── <span class="ft-file">Hologram_WireframeMask.png</span>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // Active nav link highlighting on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav a[href^="#"]');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => a.style.color = '');
+        const active = document.querySelector(`nav a[href="#${entry.target.id}"]`);
+        if (active) {
+          active.style.color = 'var(--accent)';
+          active.style.borderLeftColor = 'var(--accent)';
+        }
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>

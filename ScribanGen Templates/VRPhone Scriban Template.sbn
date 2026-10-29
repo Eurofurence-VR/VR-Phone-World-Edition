@@ -1,0 +1,430 @@
+// Scriban template (.sbn) for VRPhone UI renderer with MQTT integration.
+// This script is generated via OTT Labs ScribanGen tool
+// all data is populated from the Canvas Builder data and partials.
+// Do not edit this script directly, edit the template and regenerate instead.
+using System;
+using UdonSharp;
+using UnityEngine;
+using VRC.SDKBase;
+using TMPro;
+{{ if partials.Imports.Connection != null -}}
+{{ partials.Imports.Connection }}
+{{ end -}}
+{{ if partials.Imports.Application != null -}}
+{{ partials.Imports.Application }}
+{{ end -}}
+
+namespace {{ namespace }}
+{
+    [
+        UdonBehaviourSyncMode(BehaviourSyncMode.{{ sync_mode }}),
+        DefaultExecutionOrder({{ execution_order }})
+    ]
+    public class {{ class_name }}  : UdonSharpBehaviour
+    {
+        #region Serialized Fields
+        [Header("Main Settings")]
+
+        [Tooltip("Renderer (Unlit/VR Phone UI shader)")]
+        [SerializeField] private Renderer targetRenderer;
+
+        [Header("Atlas Data")]
+        [SerializeField, Tooltip("Screen names in atlas order (populated by Canvas Builder).")]
+        private string[] _screenNames;
+
+        [SerializeField, Tooltip("UV rects for all frames, flat array in screen/frame order (populated by Canvas Builder).")]
+        private Vector4[] _allFrameUVRects;
+
+        [SerializeField, Tooltip("Start index in _allFrameUVRects for each screen (populated by Canvas Builder).")]
+        private int[] _screenFrameOffsets;
+
+{{ if partials.Fields.Screen != null -}}
+{{ partials.Fields.Screen }}
+{{ end -}}
+{{ if partials.Fields.Application != null -}}
+{{ partials.Fields.Application }}
+{{ end -}}
+{{ if partials.Fields.Connection != null -}}
+{{ partials.Fields.Connection }}
+{{ end -}}
+
+        [Header("Screen Groups")]
+        [SerializeField, Tooltip("Screen group GameObjects from the canvas builder (Screens/[ScreenName]). Index must match the atlas screens array order.")]
+        private GameObject[] _screenGroups;
+
+        [Header("Misc Settings")]
+        [SerializeField, Tooltip("How often the update loop runs (seconds).")]
+        private float updateLoopIntervalSeconds = 2f;
+
+        [SerializeField, Tooltip("Duration of button press invert flash in seconds")]
+        private float buttonFlashDuration = 0.15f;
+
+        [SerializeField, Tooltip("Set to true to enable debug logs")]
+        private bool debugMode = false;
+
+        #region Generated Fields
+{{ if partials.Fields.OutputField != null -}}
+{{ partials.Fields.OutputField }}
+{{ end -}}
+{{ if partials.Fields.InputField != null -}}
+{{ partials.Fields.InputField }}
+{{ end -}}
+        #endregion Generated Fields
+        #endregion
+
+        #region Editor Snapshot Fields
+#if UNITY_EDITOR
+        // Populated by _u_EditorRefreshState() -- lets the OT&T Debugger window read
+        // live runtime values via UdonSharpEditorUtility.CopyUdonToProxy.
+        [NonSerialized] public bool editorAuthorized;
+        [NonSerialized] public int  editorActiveScreenIndex = -1;
+        [NonSerialized] public int  editorActiveFrameIndex  = -1;
+
+        public void _u_EditorRefreshState()
+        {
+            editorAuthorized        = authorized;
+            editorActiveScreenIndex = activeScreenIndex;
+            editorActiveFrameIndex  = activeFrameIndex;
+{{ if partials.EditorRefresh.Connection != null -}}
+{{ partials.EditorRefresh.Connection }}
+{{ end -}}
+{{ if partials.EditorRefresh.Application != null -}}
+{{ partials.EditorRefresh.Application }}
+{{ end -}}
+        }
+#endif
+        #endregion
+
+        #region Private Fields
+        private bool authorized = false;
+
+        private bool _isUpdateLoopRunning = false;
+        private bool _terminateUpdateLoop = false;
+
+        private int activeScreenIndex = -1;
+        private int activeFrameIndex = 0;
+
+        private MaterialPropertyBlock mpb;
+
+        // Shader properties
+        private const string P_MainTex_ST   = "_MainTex_ST";
+        private const string P_InvertEnable = "_InvertEnable";
+        private const string P_InvertRect   = "_InvertRect";
+
+        private int _flashCount = 0;
+        private float _resetToMaintenanceDeadline = -1f;
+
+        [SerializeField, Tooltip("Seconds without a heartbeat/state before reverting to the maintenance screen.")]
+        private float maintenanceTimeoutSeconds = 60f;
+        #endregion
+        #region Synced Variables
+        [UdonSynced] private int _activeScreenIndexSynced = -1;
+        [UdonSynced] private int _activeFrameIndexSynced = -1;
+        #endregion Synced Variables
+
+        #region Unity / Udon Events
+        private void Start()
+        {
+            mpb = new MaterialPropertyBlock();
+            {{ if partials.Methods.Connection != null -}}
+            _u_OnConnectionStart();
+            {{ else -}}
+            activeScreenIndex = 0;
+            activeFrameIndex  = 0;
+            {{ end -}}
+            _u_UpdateScreenGroupVisibility();
+            ApplyVisuals();
+            {{ if partials.Methods.Application != null -}}
+            _u_OnStart();
+            {{ end -}}
+        }
+
+        public override void OnPlayerJoined(VRCPlayerApi player)
+        {
+            if (player.isLocal)
+            {
+                if (authorized)
+                {
+                    Networking.SetOwner(player, gameObject);
+                }
+                _u_StartUpdateLoop();
+                {{ if partials.Methods.Connection != null -}}
+                _u_OnLocalJoined();   // 3.4: the bridge sits down in its station (if one is assigned)
+                {{ end -}}
+            }
+            else
+            {
+                if (authorized) _u_ScheduleSync();
+            }
+        }
+
+        public override void OnPlayerLeft(VRCPlayerApi player)
+        {
+            {{ if partials.Methods.Connection != null -}}
+            _u_OnBridgePlayerLeft(player);   // 3.2: the bridge left -> maintenance screen, no timer needed
+            {{ end -}}
+        }
+        #endregion
+
+        #region Update Loop
+        private void _u_StartUpdateLoop()
+        {
+            if (!_isUpdateLoopRunning)
+            {
+                _isUpdateLoopRunning = true;
+                SendCustomEventDelayedFrames(nameof(_u_UpdateLoop), 1);
+                if (debugMode) Debug.Log("[VRPhoneUI] Started update loop");
+            }
+            if (_terminateUpdateLoop) _terminateUpdateLoop = false;
+        }
+
+        private void _u_StopUpdateLoop()
+        {
+            _terminateUpdateLoop = true;
+        }
+
+        public void _u_UpdateLoop()
+        {
+            if (_terminateUpdateLoop)
+            {
+                if (debugMode) Debug.Log("[VRPhoneUI] Stopping update loop");
+                _isUpdateLoopRunning = false;
+                return;
+            }
+
+            float now = Time.time;
+
+            {{ if partials.Methods.Connection != null -}}
+            _u_RefreshAuthorization();   // the UdonMQTT Manager decides who bridges; the role can move at runtime (3.1)
+            {{ end -}}
+            if (authorized)
+            {
+{{ if partials.Update.Connection != null -}}
+{{ partials.Update.Connection }}
+{{ end -}}
+{{ if partials.Update.Application != null -}}
+{{ partials.Update.Application }}
+{{ end -}}
+            }
+            {{ if partials.Methods.Connection != null -}}
+            _u_BridgeTick();   // 3.2: the bridge's helper deadline and pending presence send; everyone else: is the bridge still here?
+            {{ end -}}
+
+            // 3.2: only the bridge keeps a deadline (its helper's silence); everyone else tracks the bridge player instead
+            if (_resetToMaintenanceDeadline > 0f && activeScreenIndex != maintenanceModeScreenIndex && now > _resetToMaintenanceDeadline) {
+                    SetActiveByIndex(maintenanceModeScreenIndex, maintenanceModeFrameIndex);
+                    _resetToMaintenanceDeadline = -1f;
+                    {{ if partials.Methods.Application != null -}}
+                    _u_OnMaintenanceReverted();
+                    {{ end -}}
+            }
+
+            SendCustomEventDelayedSeconds(nameof(_u_UpdateLoop), Mathf.Max(0.02f, updateLoopIntervalSeconds));
+        }
+
+        private void ApplyVisuals()
+        {
+            int offset = _screenFrameOffsets[activeScreenIndex];
+            Vector4 uvRect = _allFrameUVRects[offset + activeFrameIndex];
+
+            // Set the UV rect for the shader based on the frames position and size within the atlas
+            mpb.SetVector(
+                P_MainTex_ST,
+                new Vector4(
+                    uvRect.z, // tiling X (w)
+                    uvRect.w, // tiling Y (h)
+                    uvRect.x, // offset X
+                    uvRect.y  // offset Y
+                )
+            );
+
+            targetRenderer.SetPropertyBlock(mpb);
+            if (debugMode) Debug.Log(string.Format("[VRPhoneUI] Applied screen {0} frame {1} UVRect {2}", activeScreenIndex, activeFrameIndex, uvRect));
+        }
+        #endregion
+
+        #region Udon Networking
+        /// <summary>
+        /// Called when the object is deserialized, updates the local state with the synced data.
+        /// </summary>
+        public override void OnDeserialization()
+        {
+            if (debugMode) Debug.Log($"[VRPhoneUI] OnDeserialization called. Synced screen index: {_activeScreenIndexSynced}, frame index: {_activeFrameIndexSynced}");
+            {{ if partials.Methods.Connection != null -}}
+            // 3.2/3.3: the snapshot is trusted only while the bridge owns the object (anyone can take ownership of a
+            // synced behaviour); it names the bridge for late joiners and is kept pending until the owner is trusted
+            _u_OnSnapshot();
+            {{ else -}}
+            if (_activeScreenIndexSynced >= 0 && _activeFrameIndexSynced >= 0)
+            {
+                SetActiveByIndex(_activeScreenIndexSynced, _activeFrameIndexSynced);
+                {{ if partials.Methods.Application != null -}}
+                _u_OnDeserialization();
+                {{ end -}}
+            }
+            {{ end -}}
+        }
+        public void _u_Serialize()
+        {
+            if (authorized)
+            {
+                if (debugMode) Debug.Log("Sending Sync Event");
+                VRCPlayerApi local = Networking.LocalPlayer;
+                if (!Networking.IsOwner(local, gameObject))
+                    Networking.SetOwner(local, gameObject);
+                RequestSerialization();
+            }
+        }
+        private void _u_ScheduleSync()
+        {
+            if (debugMode) Debug.Log("Requesting Sync Event");
+            SendCustomEventDelayedSeconds(nameof(_u_Serialize), 0.5f);
+            SendCustomEventDelayedSeconds(nameof(_u_Serialize), 2.5f);
+            SendCustomEventDelayedSeconds(nameof(_u_Serialize), 5f);
+            SendCustomEventDelayedSeconds(nameof(_u_Serialize), 15f);
+        }
+        [NetworkCallable(maxEventsPerSecond: 5)]
+        public void ReceiveInput(string type, string screen, string name, string value) {
+            if (debugMode) Debug.Log($"[VRPhoneUI] Received input: screen='{screen}' name='{name}' value='{value}' type='{type}'");
+            _u_InputDispatch(type, screen, name, value);
+        }
+        [NetworkCallable(maxEventsPerSecond: 5)]
+        public void ReceivePhonebook(int index) {
+            if (debugMode) Debug.Log($"[VRPhoneUI] Received phonebook command, index='{index}'");
+            _u_HandlePhonebookContact(index);
+        }
+        #endregion
+
+        #region Generated Methods via Scriban
+        private void _u_InputDispatch(string type, string screen, string name, string value)
+        {
+            if (debugMode) Debug.Log($"[VRPhoneUI] Button pressed: screen='{screen}' name='{name}' value='{value}' type='{type}'");
+            if (screen != _screenNames[activeScreenIndex]) {
+                if (debugMode) Debug.LogWarning($"[VRPhoneUI] Ignoring input from inactive screen '{screen}' (active: '{_screenNames[activeScreenIndex]}')");
+                return;
+            }
+            {{ if partials.Methods.Connection != null -}}
+            if (_u_CanDispatch()) {
+            {{ else -}}
+            if (authorized) {
+            {{ end -}}
+                switch (type) {
+                    case "Button":
+                        switch (name) {
+{{ if partials.Dispatch.Button != null -}}
+{{ partials.Dispatch.Button }}
+{{ end }}
+{{ if partials.Dispatch.Application != null -}}
+{{ partials.Dispatch.Application }}
+{{ end }}
+                        }
+                        break;
+{{ if partials.Dispatch.InputField != null -}}
+                    case "InputField":
+{{ partials.Dispatch.InputField }}
+                        break;
+{{ end }}
+{{ if partials.Dispatch.ScrollVertical != null -}}
+                    case "ScrollVertical":
+{{ partials.Dispatch.ScrollVertical }}
+                        break;
+{{ end }}
+{{ if partials.Dispatch.ScrollHorizontal != null -}}
+                    case "ScrollHorizontal":
+{{ partials.Dispatch.ScrollHorizontal }}
+                        break;
+{{ end }}
+                }
+            }
+        }
+
+
+        {{ if partials.Methods.Button != null }}
+{{ partials.Methods.Button }}
+        {{ end }}
+
+        {{ if partials.Methods.InputField != null }}
+{{ partials.Methods.InputField }}
+        {{ end }}
+
+        {{ if partials.Methods.OutputField != null }}
+{{ partials.Methods.OutputField }}
+        {{ end }}
+
+        {{ if partials.Methods.ScrollVertical != null }}
+{{ partials.Methods.ScrollVertical }}
+        {{ end }}
+
+        {{ if partials.Methods.ScrollHorizontal != null }}
+{{ partials.Methods.ScrollHorizontal }}
+        {{ end }}
+
+        {{ if partials.Methods.Screen != null }}
+{{ partials.Methods.Screen }}
+        {{ end }}
+
+        {{ if partials.Methods.Connection != null }}
+{{ partials.Methods.Connection }}
+        {{ end }}
+
+        {{ if partials.Methods.Application != null }}
+{{ partials.Methods.Application }}
+        {{ end }}
+
+        {{ if partials.Methods.MQTTNav != null }}
+{{ partials.Methods.MQTTNav }}
+        {{ end }}
+
+        #endregion
+        #region Screen Group Visibility
+        private void _u_UpdateScreenGroupVisibility()
+        {
+            if (_screenGroups == null) return;
+            for (int i = 0; i < _screenGroups.Length; i++)
+            {
+                if (_screenGroups[i] == null) continue;
+                _screenGroups[i].SetActive(i == activeScreenIndex);
+            }
+        }
+        #endregion
+
+        #region Button Flash
+        private void _u_FlashButton(float xMin, float yMin, float xMax, float yMax)
+        {
+            _flashCount++;
+            mpb.SetFloat(P_InvertEnable, 1f);
+            mpb.SetVector(P_InvertRect, new Vector4(xMin, yMin, xMax, yMax));
+            targetRenderer.SetPropertyBlock(mpb);
+            SendCustomEventDelayedSeconds(nameof(_u_ClearButtonFlash), buttonFlashDuration);
+        }
+
+        public void _u_ClearButtonFlash()
+        {
+            _flashCount--;
+            if (_flashCount <= 0)
+            {
+                _flashCount = 0;
+                mpb.SetFloat(P_InvertEnable, 0f);
+                targetRenderer.SetPropertyBlock(mpb);
+            }
+        }
+        #endregion
+
+        #region Screen Navigation
+        private void SetActiveByIndex(int screenIndex, int frameIndex)
+        {
+            // Index fields default to -1 until the Canvas Builder binds them; a disabled or
+            // not-yet-rebuilt screen must not index into the UV/offset arrays.
+            if (screenIndex >= 0 && frameIndex >= 0)
+            {
+                activeScreenIndex = screenIndex;
+                activeFrameIndex = frameIndex;
+                _activeScreenIndexSynced = activeScreenIndex;
+                _activeFrameIndexSynced = activeFrameIndex;
+                _u_UpdateScreenGroupVisibility();
+                ApplyVisuals();
+            }
+        }
+        #endregion
+    }
+}

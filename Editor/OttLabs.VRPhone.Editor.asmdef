@@ -1,0 +1,21 @@
+{
+    "name": "OttLabs.VRPhone.Editor",
+    "rootNamespace": "OTTLabs.VRPhone.Editor",
+    "references": [
+        "OTTLabs.UIBuilder.Layout",
+        "OTTLabs.UIBuilder.SceneComponents",
+        "OTTLabs.UIBuilder.Editor",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

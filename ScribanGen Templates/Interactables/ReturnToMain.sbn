@@ -1,0 +1,13 @@
+// Scriban Template for ReturnToMain Button
+// Local-only navigation: returns THIS client to the pre-credits screen (or main/idle).
+// Intentionally does NOT route through _u_InputDispatch (gated by _u_CanDispatch/authorized)
+// and is NOT broadcast to other players, so every visitor can navigate back on their own client.
+//[METHODS]
+public void _u_{{ model.method_name }}()
+{
+    {{ api.flash_button }}((float){{ model.nx }}, (float){{ model.ny }}, (float){{ model.nx + model.nw }}, (float){{ model.ny + model.nh }});
+    if ({{ api.field_pre_credits_screen }} >= 0)
+        SetActiveByIndex({{ api.field_pre_credits_screen }}, {{ api.field_pre_credits_frame }});
+    else
+        SetActiveByIndex({{ api.idx_main_screen }}, {{ api.idx_idle_frame }});
+}

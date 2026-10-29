@@ -1,0 +1,18 @@
+// Scriban Template for ClearButton
+//[SINGLETON]
+//[METHODS]
+
+[NetworkCallable(maxEventsPerSecond: 2)]
+public void ReceiveClear()
+{
+    if (debugMode) Debug.Log($"[VRPhoneUI] Received Clear command");
+    if ({{ api.flag_dial_enabled }}) {{ api.set_number }}("");
+}
+
+public void _u_{{ model.method_name }}()
+{
+    {{ api.flash_button }}((float){{ model.nx }}, (float){{ model.ny }}, (float){{ model.nx + model.nw }}, (float){{ model.ny + model.nh }});
+    if ({{ api.flag_dial_enabled }}) {{ api.set_number }}("");
+    if (Networking.IsClogged) { }
+    else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "{{ api.ev_receive_clear }}");
+}

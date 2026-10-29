@@ -1,0 +1,15 @@
+// Scriban Template for Phonebook Contact Button
+//[DISPATCH]
+                    case "{{ model.name }}":
+                        _u_HandlePhonebookContact({{ model.name | string.slice 15 }});
+                        if (Networking.IsClogged) { }
+                        else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "ReceivePhonebook", {{ model.name | string.slice 15 }});
+                        break;
+//[METHODS]
+public void _u_{{ model.method_name }}()
+{
+    {{ api.flash_button }}((float){{ model.nx }}, (float){{ model.ny }}, (float){{ model.nx + model.nw }}, (float){{ model.ny + model.nh }});
+    {{ api.input_dispatch }}("Button", "{{ model.screen_name }}", "{{ model.name }}", "{{ model.value }}");
+    if (Networking.IsClogged) { }
+    else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "{{ api.ev_receive_input }}", "Button", "{{ model.screen_name }}", "{{ model.name }}", "{{ model.value }}");
+}

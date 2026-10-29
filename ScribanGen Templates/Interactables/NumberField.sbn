@@ -1,0 +1,30 @@
+// Scriban Template for VRPhone NumberField
+//[SINGLETON]
+//[FIELDS]
+        [SerializeField]
+        private TMP_InputField {{ model.method_name }}_Field;
+        [UdonSynced] private string _syncedNumberField = "";
+
+//[METHODS]
+private void _u_Set_NumberField(string value)
+{
+    {{ model.method_name }}_Field.text = value;
+    _syncedNumberField = value;
+}
+
+private void _u_Add_DigitToNumberField(string value)
+{
+    if (value == "Plus") value = "+";
+    else if (value == "Star") value = "*";
+    else if (value == "Hash") value = "#";
+    _syncedNumberField = _syncedNumberField + value;
+    {{ model.method_name }}_Field.text = _syncedNumberField;
+}
+
+public void _u_{{ model.method_name }}()
+{
+    string _nv = {{ api.number_value }};
+    {{ api.input_dispatch }}("InputField", "{{ model.screen_name }}", "{{ model.name }}", _nv);
+    if (Networking.IsClogged) { }
+    else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "{{ api.ev_receive_input }}", "InputField", "{{ model.screen_name }}", "{{ model.name }}", _nv);
+}

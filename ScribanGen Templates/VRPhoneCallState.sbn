@@ -1,0 +1,397 @@
+// VRPhone call state machine, networking, and phonebook.
+// Assigned as applicationScribanTemplate on the atlas layout asset.
+// The baker renders this once and injects it into VRPhoneController via the 'Application' partial.
+//[IMPORTS]
+using VRC.SDK3.StringLoading;
+//[FIELDS]
+        // Call state flags (maintained on authorized instance only via MQTT)
+        private bool inCall = false;
+        private bool incomingCall = false;
+        private bool isRinging = false;
+        // Cached derived flag: true when neither inCall nor incomingCall — avoids double-negation at every button press
+        private bool _dialEnabled = true;
+
+        // Navigation memory: remember the screen/frame shown before entering credits
+        private int _preCreditsScreenIndex = -1;
+        private int _preCreditsFrameIndex = -1;
+
+        // Phonebook data -- populated at runtime from server response (not serialized)
+        private string[] phonebookNames = new string[5];
+        private string[] phonebookNumbers = new string[5];
+        [UdonSynced] private string _syncedPhonebookData = "";
+
+        [Header("Phonebook")]
+        [SerializeField, Tooltip("Phonebook download URL served by the helper app on the authorized player's machine.")]
+        private VRCUrl phonebookUrl = new VRCUrl("http://127.0.0.1:9186/phonebook.txt");
+
+        [Header("Conference (experimental)")]
+        [SerializeField, Tooltip("Allow starting a conference by tapping a phonebook contact while in a call. Off by default — the conference flow needs more work before the next EF.")]
+        private bool conferenceEnabled = false;
+        private const float PHONEBOOK_REFRESH_INTERVAL = 60f;
+        private float _phonebookRefreshDeadline = -1f;
+
+        // Clog handling: a send skipped because Networking.IsClogged is re-tried from
+        // the update loop, so the state sync is delayed rather than lost.
+        private bool _callStateSyncPending = false;
+        private bool _phonebookSyncPending = false;
+#if UNITY_EDITOR
+        [NonSerialized] public bool editorInCall;
+        [NonSerialized] public bool editorIncomingCall;
+        [NonSerialized] public bool editorIsRinging;
+#endif
+//[DISPATCH]
+//[UPDATE]
+// Periodic phonebook refresh: at most one download per minute while subscribed.
+// The deadline persists across resubscribes, so a flappy connection cannot trigger
+// more frequent downloads.
+if (subscribed && now > _phonebookRefreshDeadline)
+{
+    _phonebookRefreshDeadline = now + PHONEBOOK_REFRESH_INTERVAL;
+    if (debugMode) Debug.Log("[VRPhoneUI] Downloading phonebook from " + phonebookUrl);
+    VRCStringDownloader.LoadUrl(phonebookUrl, (IUdonEventReceiver)this);
+}
+if (_callStateSyncPending) _u_BroadcastCallState();
+if (_phonebookSyncPending) _u_BroadcastPhonebook();
+//[METHODS]
+private void _u_OnStart()
+{
+    _u_RefreshPhonebookDisplay();
+}
+
+private void _u_OnMQTTSubscribed()
+{
+    _u_PublishDiscovery();
+    _u_SentInput("R"); // reset command (tag wire format)
+}
+
+private void _u_OnDiscoveryHeartbeat()
+{
+    _u_PublishDiscovery();
+}
+
+private void _u_OnControllerHeartbeat()
+{
+    _u_SentInput("h"); // heartbeat command (tag wire format)
+}
+
+private void _u_OnResetRetry()
+{
+    _u_SentInput("R"); // reset command (tag wire format)
+}
+
+private void _u_PublishDiscovery()
+{
+    // Tag discovery format: p<state topic>,<command topic>,<player name> — name last so it
+    // is unrestricted; a tag discovery also tells the helper app to answer in tag format.
+    string discovery = "p" + mqttStateTopic + "," + mqttPublishTopic + "," + _localDisplayName;
+    if (debugMode) Debug.Log("[VRPhoneUI] Published discovery: " + discovery + " -> " + mqttDiscoveryTopic);
+    mqttManager._u_MQTTPublish(mqttDiscoveryTopic, discovery, false);
+    _discoveryHeartbeatDeadline = Time.time + DISCOVERY_HEARTBEAT_INTERVAL;
+}
+
+// The main template's deadline ran out (the bridge only since 3.2: nobody else keeps a timer). The bridge tells
+// everyone its helper is gone with one presence event instead of pushing the maintenance screen.
+private void _u_OnMaintenanceReverted()
+{
+    _u_Set_NumberField("");
+    _u_Set_StatusField("");
+    isRinging = false;
+    _dialEnabled = true;
+    if (authorized && _bridgeOnline)
+        _u_SetBridgeOnline(false);
+}
+
+// The maintenance screen, locally: receivers when the bridge is lost, the bridge when its helper is.
+private void _u_ShowMaintenance()
+{
+    SetActiveByIndex(maintenanceModeScreenIndex, maintenanceModeFrameIndex);
+    _u_Set_NumberField("");
+    _u_Set_StatusField("");
+    isRinging = false;
+    _dialEnabled = true;
+}
+
+private void _u_OnDeserialization()
+{
+    _u_Set_StatusField(_syncedStatusField);
+    _u_Set_NumberField(_syncedNumberField);
+    if (!string.IsNullOrEmpty(_syncedPhonebookData))
+    {
+        _u_ParsePhonebook(_syncedPhonebookData);
+        _u_RefreshPhonebookDisplay();
+    }
+}
+
+
+private void _u_OnMQTTStateMessage(string state, string caller, string message = "")
+{
+    string timestamp = DateTime.Now.ToString("HH:mm");
+    // Navigate to the atlas-defined frame for this state (no-op if state has no mqttState mapping).
+    _u_NavigateByMQTTState(state);
+    // Compact wire states (s):
+    // "dial" (dialing) / "inc" (incoming) / "ring" (ringing) / "call" (in call) / "busy" / "end" (ended) / "idle"
+    // "rst" (reset) / "hb" (heartbeat) / "conf" (conference) / "xfer" (transfer)
+    // "dtmf" / "sip" (sip message) / "alost" (audio lost) / "aok" (audio restored) — status-only, no screen change
+    switch(state) {
+            case "sip":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Received SIP message from '{caller}': '{message}'");
+                _u_AddTo_StatusField($"{timestamp}: Service Message: {message}");
+                _u_BroadcastCallState();
+                break;
+            case "dtmf":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Received DTMF input '{caller}'");
+                _u_AddTo_StatusField($"{timestamp}: Received DTMF: {caller}");
+                _u_BroadcastCallState();
+                break;
+            case "dial":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Dialing number '{caller}'");
+                _u_AddTo_StatusField($"{timestamp}: Dialing {caller}");
+                _u_BroadcastCallState();
+                break;
+            case "inc":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Incoming call from '{caller}'");
+                _u_AddTo_StatusField($"{timestamp}: Incoming call from {caller}");
+                _u_BroadcastCallState();
+                incomingCall = true;
+                _dialEnabled = false;
+                break;
+            case "ring":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Ringing call with '{caller}'");
+                _u_AddTo_StatusField($"{timestamp}: Ringing {caller}");
+                _u_BroadcastCallState();
+                inCall = false;
+                isRinging = true;
+                _dialEnabled = false;
+                break;
+            case "call":
+                if (debugMode) Debug.Log($"[VRPhoneUI] In call with '{caller}'");
+                _u_AddTo_StatusField($"{timestamp}: In Call with {caller}");
+                _u_BroadcastCallState();
+                inCall = true;
+                incomingCall = false;
+                isRinging = false;
+                _dialEnabled = false;
+                break;
+            case "busy":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Call with '{caller}' is busy");
+                _u_AddTo_StatusField($"{timestamp}: Call with {caller} is busy");
+                _u_BroadcastCallState();
+                incomingCall = false;
+                isRinging = false;
+                _dialEnabled = true;
+                break;
+            case "end":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Call with '{caller}' ended");
+                _u_Set_NumberField("");
+                _u_AddTo_StatusField($"{timestamp}: Call with {caller} ended");
+                _u_BroadcastCallState();
+                inCall = false;
+                incomingCall = false;
+                isRinging = false;
+                _dialEnabled = true;
+                break;
+            case "idle":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Resetting to idle");
+                _u_AddTo_StatusField($"{timestamp}: VR Phone ready");
+                _u_BroadcastCallState();
+                inCall = false;
+                incomingCall = false;
+                isRinging = false;
+                _dialEnabled = true;
+                break;
+            case "conf":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Transfering to a conference at {caller}");
+                _u_Set_NumberField(caller);
+                _u_AddTo_StatusField($"{timestamp}: Creating conference {caller}");
+                _u_BroadcastCallState();
+                break;
+            case "xfer":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Call transferred to '{caller}'");
+                _u_AddTo_StatusField($"{timestamp}: Call transferred to {caller}");
+                _u_BroadcastCallState();
+                break;
+            case "alost":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Audio device lost");
+                _u_AddTo_StatusField($"{timestamp}: Audio lost, please wait");
+                _u_BroadcastCallState();
+                break;
+            case "aok":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Audio restored");
+                _u_AddTo_StatusField($"{timestamp}: Audio restored");
+                _u_BroadcastCallState();
+                break;
+            case "rst":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Resetting VR Phone");
+                _u_Set_NumberField("");
+                _u_Set_StatusField($"{timestamp}: VR Phone initialized, resetting to idle state");
+                _u_BroadcastCallState();
+                _resetRetryDeadline = -1f;
+                inCall = false;
+                incomingCall = false;
+                isRinging = false;
+                _dialEnabled = true;
+                break;
+            case "hb":
+                if (debugMode) Debug.Log($"[VRPhoneUI] Heartbeat received from controller");
+                // Recover from a transient maintenance revert: a heartbeat means the controller is
+                // alive again, so if we're stuck on the maintenance screen with no active call,
+                // return to idle instead of waiting for the next reset. The leading screen check
+                // short-circuits on the common (not-on-maintenance) path. 3.2: the heartbeat itself
+                // is local to the bridge; only this screen change is broadcast.
+                if (activeScreenIndex == maintenanceModeScreenIndex && !inCall && !incomingCall && !isRinging)
+                {
+                    if (debugMode) Debug.Log($"[VRPhoneUI] Heartbeat while on maintenance screen, returning to idle");
+                    SetActiveByIndex(mainScreenIndex, idleFrameIndex);
+                    _u_AddTo_StatusField($"{timestamp}: VR Phone ready");
+                    _dialEnabled = true;
+                    _u_BroadcastCallState();
+                }
+                break;
+    }
+    if (debugMode) Debug.Log($"[VRPhoneUI] Call state: {state} caller='{caller}'");
+}
+
+private void _u_BroadcastCallState()
+{
+    if (Networking.IsClogged)
+    {
+        _callStateSyncPending = true;
+    }
+    else
+    {
+        _callStateSyncPending = false;
+        NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, nameof(SyncCallState), (activeScreenIndex << 8) | activeFrameIndex, _syncedStatusField, _syncedNumberField);
+    }
+}
+
+private void _u_BroadcastPhonebook()
+{
+    if (Networking.IsClogged)
+    {
+        _phonebookSyncPending = true;
+    }
+    else
+    {
+        _phonebookSyncPending = false;
+        NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, nameof(SyncPhonebook), _syncedPhonebookData);
+    }
+}
+
+// Screen and frame index travel packed into one int (screen << 8 | frame) — one
+// parameter copy less per event on every player (TicTacToe v3 packing pattern).
+[NetworkCallable(maxEventsPerSecond: 5)]
+public void SyncCallState(int packedNav, string statusField, string numberField) {
+    // only the client the UdonMQTT Manager names as the ingress drives the call state (3.1)
+    VRCPlayerApi caller = NetworkCalling.CallingPlayer;
+    if (!_u_IsTrustedSender(caller))
+        return;
+    _u_NoteBridge(caller);   // 3.2: a state from the bridge means it is online (late joiners may have missed the announcement)
+    _u_CallStateSync(packedNav >> 8, packedNav & 0xFF, statusField, numberField);
+}
+
+// 3.2: no maintenance deadline here any more - receivers track the bridge player instead of timing out on silence
+private void _u_CallStateSync(int activeScreen, int activeFrame, string statusField = "", string numberField = "")
+{
+    SetActiveByIndex(activeScreen, activeFrame);
+    _u_Set_StatusField(statusField);
+    _u_Set_NumberField(numberField);
+}
+
+public override void OnStringLoadSuccess(IVRCStringDownload result)
+{
+    string data = result.Result;
+    if (debugMode) Debug.Log($"[VRPhoneUI] Phonebook downloaded ({data.Length} chars)");
+    // Only parse and broadcast when the content actually changed; the periodic
+    // refresh would otherwise resend an identical phonebook to all players every minute.
+    if (data != _syncedPhonebookData)
+    {
+        _syncedPhonebookData = data;
+        _u_ParsePhonebook(data);
+        _u_RefreshPhonebookDisplay();
+        _u_BroadcastPhonebook();
+    }
+}
+
+public override void OnStringLoadError(IVRCStringDownload result)
+{
+    if (debugMode) Debug.LogError($"[VRPhoneUI] Phonebook download failed ({result.ErrorCode}): {result.Error}");
+    // No special retry handling: the next periodic refresh (PHONEBOOK_REFRESH_INTERVAL) tries again.
+}
+
+[NetworkCallable(maxEventsPerSecond: 1)]
+public void SyncPhonebook(string data)
+{
+    VRCPlayerApi caller = NetworkCalling.CallingPlayer;
+    if (!_u_IsTrustedSender(caller))
+        return;
+    _u_NoteBridge(caller);
+    _u_ParsePhonebook(data);
+    _u_RefreshPhonebookDisplay();
+}
+
+[NetworkCallable(maxEventsPerSecond: 8)]
+public void ReceiveDigit(string digit)
+{
+    _u_Add_DigitToNumberField(digit);
+}
+
+private void _u_HandlePhonebookContact(int index)
+{
+    if (index < 0 || phonebookNumbers == null || index >= phonebookNumbers.Length) return;
+    string number = phonebookNumbers[index];
+    if (string.IsNullOrEmpty(number)) return;
+    if (inCall)
+    {
+        if (conferenceEnabled)
+        {
+            _u_SentInput("f" + number); // startconference command (tag wire format)
+        }
+    }
+    else
+    {
+        _u_Set_NumberField(number);
+    }
+}
+
+private void _u_ParsePhonebook(string data)
+{
+    string[] lines = data.Split('\n');
+    int count = Mathf.Min(lines.Length, 5);
+    for (int i = 0; i < 5; i++) { phonebookNames[i] = ""; phonebookNumbers[i] = ""; }
+    for (int i = 0; i < count; i++)
+    {
+        string line = lines[i].Trim();
+        if (string.IsNullOrEmpty(line)) continue;
+        int tab = line.IndexOf('\t');
+        if (tab >= 0)
+        {
+            phonebookNames[i]   = line.Substring(0, tab);
+            phonebookNumbers[i] = line.Substring(tab + 1);
+        }
+        else
+        {
+            phonebookNames[i]   = line;
+            phonebookNumbers[i] = "";
+        }
+    }
+}
+
+private void _u_RefreshPhonebookDisplay()
+{
+    int len = phonebookNames != null ? phonebookNames.Length : 0;
+    _u_Set_Main_Screen_PhonebookContact0(len > 0 ? phonebookNames[0] : "");
+    _u_Set_Main_Screen_PhonebookContact1(len > 1 ? phonebookNames[1] : "");
+    _u_Set_Main_Screen_PhonebookContact2(len > 2 ? phonebookNames[2] : "");
+    _u_Set_Main_Screen_PhonebookContact3(len > 3 ? phonebookNames[3] : "");
+    _u_Set_Main_Screen_PhonebookContact4(len > 4 ? phonebookNames[4] : "");
+}
+#if UNITY_EDITOR
+public void _u_EditorRefreshCallState()
+{
+    editorInCall       = inCall;
+    editorIncomingCall = incomingCall;
+    editorIsRinging    = isRinging;
+}
+#endif
+//[EDITOR_REFRESH]
+_u_EditorRefreshCallState();

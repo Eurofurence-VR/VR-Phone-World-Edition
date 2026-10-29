@@ -1,0 +1,19 @@
+// Scriban Template for PrevCredits Button
+// Local-only navigation: moves THIS client to the previous frame of the credits screen.
+// Intentionally does NOT route through _u_InputDispatch (gated by _u_CanDispatch/authorized)
+// and is NOT broadcast to other players, so every visitor can page credits on their own client.
+// Wraps from the first credits frame back to the last.
+//[METHODS]
+public void _u_{{ model.method_name }}()
+{
+    {{ api.flash_button }}((float){{ model.nx }}, (float){{ model.ny }}, (float){{ model.nx + model.nw }}, (float){{ model.ny + model.nh }});
+    if ({{ api.idx_credits_screen }} >= 0 && activeScreenIndex == {{ api.idx_credits_screen }})
+    {
+        int creditsFrameCount = ({{ api.idx_credits_screen }} + 1 < _screenFrameOffsets.Length)
+            ? _screenFrameOffsets[{{ api.idx_credits_screen }} + 1] - _screenFrameOffsets[{{ api.idx_credits_screen }}]
+            : _allFrameUVRects.Length - _screenFrameOffsets[{{ api.idx_credits_screen }}];
+        int prevFrame = activeFrameIndex - 1;
+        if (prevFrame < 0) prevFrame = creditsFrameCount - 1;
+        SetActiveByIndex({{ api.idx_credits_screen }}, prevFrame);
+    }
+}

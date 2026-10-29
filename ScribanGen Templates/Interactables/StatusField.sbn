@@ -1,0 +1,26 @@
+// Scriban Template for VRPhone StatusField
+//[SINGLETON]
+//[FIELDS]
+        [SerializeField]
+        private TMP_InputField {{ model.method_name }}_Field;
+        [UdonSynced] private string _syncedStatusField = "";
+
+//[METHODS]
+private void _u_Set_StatusField(string value)
+{
+    {{ model.method_name }}_Field.text = value;
+    _syncedStatusField = value;
+}
+
+// Max characters kept in the status field. Keeps the synced string well within
+// VRC network limits and prevents unbounded growth from accumulated messages.
+private const int _statusFieldMaxLength = 1000;
+
+private void _u_AddTo_StatusField(string value)
+{
+    string newText = value + "\n" + _syncedStatusField;
+    if (newText.Length > _statusFieldMaxLength)
+        newText = newText.Substring(0, newText.LastIndexOf('\n', _statusFieldMaxLength));
+    {{ model.method_name }}_Field.text = newText;
+    _syncedStatusField = newText;
+}
