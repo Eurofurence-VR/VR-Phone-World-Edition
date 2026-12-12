@@ -289,7 +289,7 @@ public void SyncCallState(int packedNav, string statusField, string numberField)
     _u_CallStateSync(packedNav >> 8, packedNav & 0xFF, statusField, numberField);
 }
 
-// 3.2: no maintenance deadline here any more - receivers track the bridge player instead of timing out on silence
+// 3.2: no maintenance deadline here - receivers track the bridge player instead of timing out on silence
 private void _u_CallStateSync(int activeScreen, int activeFrame, string statusField = "", string numberField = "")
 {
     SetActiveByIndex(activeScreen, activeFrame);

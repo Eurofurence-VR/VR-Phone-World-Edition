@@ -421,6 +421,10 @@ The screen template (`Screen.sbn`) and all builder code (`Runtime/`, `SceneCompo
 
 ## Changes
 
+### 3.6.1
+
+- Template comments describe the code only. No change in behaviour.
+
 ### 3.6.0
 
 - **Manual seats**: nobody sits down on a role change any more. `_u_RequestSeatPhone()` / `NetSeatPhone` park the phone user, `_u_RequestSeatBridge()` / `NetSeatBridge` the bridge (until 3.5 that method seated the phone user); the MQTT `t1` / `t0` commands seat and free the phone user through the bridge; losing the seated role or a respawn frees the station. **RE-SEAT is gone** (`reseatAfterExit`, `_u_GetReseat`, `_u_RequestSetReseat`, `NetSetReseat`, its snapshot fields). New `_u_GetSeatedAs()`. A client holding the phone role as it joins still sits down unless `seatOnJoin` is off.

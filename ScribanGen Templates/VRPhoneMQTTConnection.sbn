@@ -3,7 +3,7 @@
 // Provides MQTT transport: fields, per-tick update logic, and VRChat callbacks.
 // Application template hooks: _u_OnMQTTSubscribed, _u_OnDiscoveryHeartbeat,
 //   _u_OnControllerHeartbeat, _u_OnResetRetry, _u_OnMQTTData.
-// Authorization (3.1, UdonMQTT 2.2): the phone has no whitelist of its own any more. The
+// Authorization (3.1, UdonMQTT 2.2): the phone has no whitelist of its own. The
 // UdonMQTT Manager says whether this client is the bridge (IsAuthorized; with a Security
 // Manager exactly one whitelisted client at a time, and the role can move at runtime), and
 // relayed call state is accepted only from the player the manager names as the ingress
@@ -22,7 +22,7 @@
 // The phone user (3.5, UdonMQTT 2.3): the client that sits in the station - the SIP bot - can be
 // another player than the bridge. The security manager names it (_u_IsLocalPhone: a manager's SET,
 // the inspector's phoneUser, else the bridge); without a security manager the bridge is the phone.
-// The station (3.6): nobody sits down on a role change any more. A manager's SEAT PHONE
+// The station (3.6): nobody sits down on a role change. A manager's SEAT PHONE
 // (_u_RequestSeatPhone / NetSeatPhone) parks the phone user, SEAT BRIDGE (_u_RequestSeatBridge /
 // NetSeatBridge) parks the bridge client, the MQTT commands t1 / t0 seat and free the phone user
 // through the bridge, losing the seated role or a respawn frees the station and nothing re-seats by
