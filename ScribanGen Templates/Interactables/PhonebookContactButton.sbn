@@ -1,7 +1,8 @@
 // Scriban Template for Phonebook Contact Button
 //[DISPATCH]
                     case "{{ model.name }}":
-                        _u_HandlePhonebookContact({{ model.name | string.slice 15 }});
+                        // CALL dials the bridge's number: the others fill their field only when the bridge filled its own
+                        if (!_u_HandlePhonebookContact({{ model.name | string.slice 15 }})) break;
                         if (Networking.IsClogged) { }
                         else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "ReceivePhonebook", {{ model.name | string.slice 15 }});
                         break;

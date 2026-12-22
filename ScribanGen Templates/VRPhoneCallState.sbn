@@ -19,6 +19,9 @@ using VRC.SDK3.StringLoading;
         private string[] phonebookNames = new string[5];
         private string[] phonebookNumbers = new string[5];
         [UdonSynced] private string _syncedPhonebookData = "";
+        // The text the contact arrays were parsed from. The synced copy does not say: a snapshot writes it on the
+        // bridge as well, and the bridge parses nobody's snapshot.
+        private string _parsedPhonebookData = "";
 
         [Header("Phonebook")]
         [SerializeField, Tooltip("Phonebook download URL served by the helper app on the authorized player's machine.")]
@@ -301,9 +304,9 @@ public override void OnStringLoadSuccess(IVRCStringDownload result)
 {
     string data = result.Result;
     if (debugMode) Debug.Log($"[VRPhoneUI] Phonebook downloaded ({data.Length} chars)");
-    // Only parse and broadcast when the content actually changed; the periodic
-    // refresh would otherwise resend an identical phonebook to all players every minute.
-    if (data != _syncedPhonebookData)
+    // Parse and broadcast only what is new, so the periodic refresh does not resend the same phonebook to all
+    // players every minute. New = not what the contact arrays hold, or not what the synced copy holds.
+    if (data != _parsedPhonebookData || data != _syncedPhonebookData)
     {
         _syncedPhonebookData = data;
         _u_ParsePhonebook(data);
@@ -335,26 +338,27 @@ public void ReceiveDigit(string digit)
     _u_Add_DigitToNumberField(digit);
 }
 
-private void _u_HandlePhonebookContact(int index)
+// True when the contact's number went into the number field.
+private bool _u_HandlePhonebookContact(int index)
 {
-    if (index < 0 || phonebookNumbers == null || index >= phonebookNumbers.Length) return;
+    if (index < 0 || phonebookNumbers == null || index >= phonebookNumbers.Length) return false;
     string number = phonebookNumbers[index];
-    if (string.IsNullOrEmpty(number)) return;
+    if (string.IsNullOrEmpty(number)) return false;
     if (inCall)
     {
         if (conferenceEnabled)
         {
             _u_SentInput("f" + number); // startconference command (tag wire format)
         }
+        return false;
     }
-    else
-    {
-        _u_Set_NumberField(number);
-    }
+    _u_Set_NumberField(number);
+    return true;
 }
 
 private void _u_ParsePhonebook(string data)
 {
+    _parsedPhonebookData = data;
     string[] lines = data.Split('\n');
     int count = Mathf.Min(lines.Length, 5);
     for (int i = 0; i < 5; i++) { phonebookNames[i] = ""; phonebookNumbers[i] = ""; }

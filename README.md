@@ -203,8 +203,8 @@ Three sync paths run in parallel; none of them is periodic (3.2):
 | `ReceiveInput(type, screen, name, value)` | 5/s | Replicate button presses |
 | `SyncCallState(screen, frame, status, number)` | 5/s | Replicate call state and field text (state changes only) |
 | `SyncBridgeState(online)` | 2/s | The bridge's helper came alive / was lost (once per transition) |
-| `SyncPhonebook(data)` | 1/s | Push phonebook contents to all players (sent only on change) |
-| `ReceivePhonebook(index)` | 5/s | Replicate phonebook contact presses |
+| `SyncPhonebook(data)` | 1/s | Push phonebook contents to all players (sent only when the bridge's download is new) |
+| `ReceivePhonebook(index)` | 5/s | Replicate a phonebook contact press (sent by the bridge once it filled its own number field) |
 | `ReceiveDigit(digit)` | 8/s | Replicate keypad digit input |
 | `ReceiveClear()` | 2/s | Replicate clear button |
 
@@ -288,7 +288,7 @@ Topics are derived at runtime from the local player's display name (MD5 hashed):
 
 Up to 5 contacts. The authorized player's client downloads the phonebook via `VRCStringDownloader` from `phonebookUrl` (served by the helper app, default `http://127.0.0.1:9186/phonebook.txt`) at most once per minute while subscribed. Format: one contact per line, `name<TAB>number`.
 
-The parsed phonebook is pushed to all other players via `SyncPhonebook` (only when contents change). Tapping a contact in idle state fills the number field; tapping while in-call sends the `f<number>` (startconference) command - but only when the serialized `conferenceEnabled` toggle (inspector: *Conference (experimental)*) is on. It defaults to **off** because the conference flow needs more work; with it off, in-call contact taps are ignored.
+The bridge parses a download whenever its contact list does not hold that text, and pushes it to all other players via `SyncPhonebook` when it is new to the contact list or to the synced copy (so not on every refresh). Tapping a contact in idle state fills the number field: the bridge fills its own and relays the press (`ReceivePhonebook`) only then, so every client shows the number CALL dials. Tapping while in-call sends the `f<number>` (startconference) command - but only when the serialized `conferenceEnabled` toggle (inspector: *Conference (experimental)*) is on. It defaults to **off** because the conference flow needs more work; with it off, in-call contact taps are ignored.
 
 ---
 
@@ -420,6 +420,12 @@ The screen template (`Screen.sbn`) and all builder code (`Runtime/`, `SceneCompo
 ---
 
 ## Changes
+
+### 3.6.2
+
+- **Phonebook contacts dial on a bridge that joined late.** A bridge that joined an instance whose owner already held the phonebook got the text into its synced copy from the snapshot, took its own download for unchanged and never parsed it: a contact filled the number field of every client but the bridge's, and CALL sent an empty number. The bridge now parses a download whenever its contact list does not hold that text.
+- A contact press is relayed (`ReceivePhonebook`) only when the bridge filled its own number field, so no client shows a number CALL would not dial (an empty slot, a tap during a call).
+- Bake the controller again after the update (see *Post-install: bake the controller*).
 
 ### 3.6.1
 
