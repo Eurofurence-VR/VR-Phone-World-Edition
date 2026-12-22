@@ -47,6 +47,7 @@ jobs:
           zip -r "$ZIP" . \
             --exclude ".git/*" \
             --exclude ".forgejo/*" \
+            --exclude ".github/*" \
             --exclude ".gitignore" \
             --exclude "Udon/VRPhoneController.cs" \
             --exclude "Udon/VRPhoneController.cs.meta" \

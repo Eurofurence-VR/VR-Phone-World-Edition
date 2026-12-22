@@ -11,7 +11,7 @@ VRChat World (Udon)  <-MQTT->  Helper App  <-SIP->  Phone Network
 ```
 
 - **`VRPhoneController`** runs on the authorized player's client. It subscribes to an MQTT state topic, receives call state updates from the helper app, and relays them to all other players via VRChat network events.
-- **The helper app** bridges MQTT and SIP: it receives commands (call, answer, end, heartbeat) and publishes state updates (dialing, ringing, in-call, ended, idle, ...).
+- **The helper app**, [UdonMQTT-VRPhone](https://github.com/Eurofurence-VR/UdonMQTT-VRPhone), bridges MQTT and SIP: it receives commands (call, answer, end, heartbeat) and publishes state updates (dialing, ringing, in-call, ended, idle, ...).
 - **All other players** see the phone state via `SyncCallState` network events and `[UdonSynced]` late-join catchup. They can press canvas buttons freely - button presses propagate via `ReceiveInput`/`ReceiveDigit`/`ReceiveClear`, but only the authorized player's instance actually publishes MQTT commands.
 
 The phone screen is **not a real-time canvas**. It is a flat quad with a custom shader that pans and zooms over a pre-baked texture atlas. Switching screens or call states simply updates the UV rect on the shader via `MaterialPropertyBlock`.
@@ -28,10 +28,15 @@ The phone screen is **not a real-time canvas**. It is a flat quad with a custom 
 
 ## Installation
 
-Distributed as a VPM package (`de.ott-labs.vr-phone-world-edition`). Add one of these listings to VCC or ALCOM, then add **VR Phone World Edition** to a world project; the dependencies below are resolved by name across all enabled listings:
+Distributed as a VPM package (`de.ott-labs.vr-phone-world-edition`). Add these two listings to VCC or ALCOM, then add **VR Phone World Edition** to a world project; the dependencies below are resolved by name across all enabled listings:
 
 - https://eurofurence-vr.pages.ott-labs.de/vpm/index.json
 - https://ott-labs.pages.ott-labs.de/vpm/index.json
+
+The same packages from GitHub (add both):
+
+- https://eurofurence-vr.github.io/vpm/index.json
+- https://ot-t-labs.github.io/vpm/index.json
 
 **Upgrading from 2.x:** update VR Phone World Edition to 3.x; OTT UI Builder is pulled in as a dependency. Do not install OTT UI Builder manually while VR Phone 2.x is still installed - remove one first, otherwise duplicate asset GUIDs corrupt references.
 
@@ -468,4 +473,4 @@ The screen template (`Screen.sbn`) and all builder code (`Runtime/`, `SceneCompo
 
 This package is licensed under the **MIT License** - see [LICENSE.md](LICENSE.md).
 
-The bundled **IBM Plex** font assets (`Fonts/IBM/`) are Copyright (c) 2017 IBM Corp. and licensed separately under the **SIL Open Font License 1.1** - see `Fonts/IBM/LICENSE.txt`.
+The bundled **IBM Plex** font assets (`Fonts/IBM/`) are Copyright (c) 2017 IBM Corp. and licensed separately under the **SIL Open Font License 1.1** - see `Fonts/IBM/LICENSE.txt`. The character stickers belong to their artists and are not covered by the MIT License either.

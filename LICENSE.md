@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 OT&T Labs
+Copyright (c) 2026 Cyrus Otter
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -27,3 +27,7 @@ Bundled third-party assets:
 - The IBM Plex font assets in `Fonts/IBM/` are Copyright © 2017 IBM Corp.,
   licensed under the SIL Open Font License, Version 1.1 — see
   `Fonts/IBM/LICENSE.txt`.
+- The character stickers in `Textures/Atlas Tiles/Stickers/`, the badge
+  `Textures/Atlas Tiles/IMG_0203.PNG` and their copies in the baked atlas
+  (`Textures/VR Phone EF30 Atlas/VRPhoneUI.png`) are not covered by the MIT
+  License. They belong to their artists and the owners of the characters.
