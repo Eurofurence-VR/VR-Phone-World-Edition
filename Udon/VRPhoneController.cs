@@ -88,6 +88,9 @@ namespace VRPhoneUI
         private string[] phonebookNames = new string[5];
         private string[] phonebookNumbers = new string[5];
         [UdonSynced] private string _syncedPhonebookData = "";
+        // The text the contact arrays were parsed from. The synced copy does not say: a snapshot writes it on the
+        // bridge as well, and the bridge parses nobody's snapshot.
+        private string _parsedPhonebookData = "";
 
         [Header("Phonebook")]
         [SerializeField, Tooltip("Phonebook download URL served by the helper app on the authorized player's machine.")]
@@ -119,9 +122,6 @@ namespace VRPhoneUI
         [SerializeField, Tooltip("Base MQTT topic prefix (e.g. 'udonmqtt/vrphone'). Must match the helper app config.")]
         private string mqttTopicPrefix = "udonmqtt/vrphone";
 
-        [SerializeField, Tooltip("Display names of players authorised to drive this phone.")]
-        private string[] whitelistedUsers = new string[] { "VR Phone", "EurofurenceVR" };
-
         [NonSerialized, HideInInspector] public string mqttData = "";
 
         // Resolved at runtime
@@ -138,11 +138,40 @@ namespace VRPhoneUI
         private float _discoveryHeartbeatDeadline = -1f;
         private const float CONTROLLER_HEARTBEAT_INTERVAL = 15f;
         private float _controllerHeartbeatDeadline = -1f;
+
+        // Bridge presence (3.2): who bridges right now (playerId) and whether its helper is alive. On the bridge the
+        // helper's messages drive it; everywhere else SyncBridgeState / the first trusted state event / the snapshot.
+        private bool _bridgeOnline = false;
+        private int _bridgePlayerId = -1;
+        [UdonSynced] private int _bridgePlayerIdSynced = -1;
+        private bool _bridgeStatePending = false;       // a send skipped while clogged, retried from the tick
+        private bool _bridgeStatePendingValue = false;
+        private bool _snapshotPending = false;          // a snapshot from an owner not (yet) known as the bridge
+        #endregion
+
+        #region Bridge station (3.4)
+        [Header("Bridge station (optional)")]
+        [SerializeField, Tooltip("The VRC Station a manager parks the phone user (SEAT PHONE, the MQTT command t1) or the bridge (SEAT BRIDGE) in: seated, immobilised, no exit. Put a VRPhoneStationRelay on the station's GameObject, so the station's enter / exit events reach the phone. Empty = no station.")]
+        private VRCStation bridgeStation;
+        [SerializeField, Tooltip("Seat a client that already holds the phone role as it joins (the inspector's phoneUser, or the bridge without a security manager), so a parked bot survives a rejoin. Off: seats happen only through SEAT PHONE / SEAT BRIDGE or the MQTT command t1.")]
+        private bool seatOnJoin = true;
+        [SerializeField, Tooltip("Seconds after the trigger at which the station entry is retried (after a first try one frame later): entering a station right after joining is unreliable.")]
+        private float[] stationRetryDelays = new float[] { 1f, 5f, 10f, 20f, 30f, 45f };
+        [SerializeField, Tooltip("Immobilise the seated bridge too (the station does it already); released when it leaves.")]
+        private bool stationImmobilize = true;
+        private bool _phoneRole = false;   // this client is the phone user (3.5): the one the station holds
+
+        private bool _inStation = false;
+        private bool _seatWanted = false;       // a burst's retries act only while this is set; a stand-up clears it
+        private int _seatAs = 0;                // whom the burst / the seat is for: 1 = the phone user, 2 = the bridge (3.6)
         #endregion
 #if UNITY_EDITOR
         [NonSerialized] public bool   editorSubscribed;
         [NonSerialized] public string editorMqttPublishTopic = "";
         [NonSerialized] public string editorMqttStateTopic   = "";
+        [NonSerialized] public bool   editorBridgeOnline;
+        [NonSerialized] public int    editorBridgePlayerId = -1;
+        [NonSerialized] public bool   editorInStation;
 #endif
 [Header("Screen Groups")]
         [SerializeField, Tooltip("Screen group GameObjects from the canvas builder (Screens/[ScreenName]). Index must match the atlas screens array order.")]
@@ -249,12 +278,18 @@ namespace VRPhoneUI
                     Networking.SetOwner(player, gameObject);
                 }
                 _u_StartUpdateLoop();
-            }
+                _u_OnLocalJoined();   // 3.4: the bridge sits down in its station (if one is assigned)
+                                }
             else
             {
                 if (authorized) _u_ScheduleSync();
             }
         }
+
+        public override void OnPlayerLeft(VRCPlayerApi player)
+        {
+            _u_OnBridgePlayerLeft(player);   // 3.2: the bridge left -> maintenance screen, no timer needed
+                        }
         #endregion
 
         #region Update Loop
@@ -285,7 +320,8 @@ namespace VRPhoneUI
 
             float now = Time.time;
 
-            if (authorized)
+            _u_RefreshAuthorization();   // the UdonMQTT Manager decides who bridges; the role can move at runtime (3.1)
+                        if (authorized)
             {
                 if (subscribed) { }
                 else if (_subscribeAttempted) { }
@@ -316,7 +352,8 @@ namespace VRPhoneUI
                 if (_callStateSyncPending) _u_BroadcastCallState();
                 if (_phonebookSyncPending) _u_BroadcastPhonebook();
 }
-
+            _u_BridgeTick();   // 3.2: the bridge's helper deadline and pending presence send; everyone else: is the bridge still here?
+                        // 3.2: only the bridge keeps a deadline (its helper's silence); everyone else tracks the bridge player instead
             if (_resetToMaintenanceDeadline > 0f && activeScreenIndex != maintenanceModeScreenIndex && now > _resetToMaintenanceDeadline) {
                     SetActiveByIndex(maintenanceModeScreenIndex, maintenanceModeFrameIndex);
                     _resetToMaintenanceDeadline = -1f;
@@ -354,13 +391,10 @@ namespace VRPhoneUI
         public override void OnDeserialization()
         {
             if (debugMode) Debug.Log($"[VRPhoneUI] OnDeserialization called. Synced screen index: {_activeScreenIndexSynced}, frame index: {_activeFrameIndexSynced}");
-            if (_activeScreenIndexSynced >= 0 && _activeFrameIndexSynced >= 0)
-            {
-                _resetToMaintenanceDeadline = Time.time + maintenanceTimeoutSeconds;
-                SetActiveByIndex(_activeScreenIndexSynced, _activeFrameIndexSynced);
-                _u_OnDeserialization();
-                                }
-        }
+            // 3.2/3.3: the snapshot is trusted only while the bridge owns the object (anyone can take ownership of a
+                        // synced behaviour); it names the bridge for late joiners and is kept pending until the owner is trusted
+                        _u_OnSnapshot();
+                        }
         public void _u_Serialize()
         {
             if (authorized)
@@ -462,31 +496,36 @@ namespace VRPhoneUI
                         break;
 
                     case "PhonebookButton0":
-                        _u_HandlePhonebookContact(0);
+                        // CALL dials the bridge's number: the others fill their field only when the bridge filled its own
+                        if (!_u_HandlePhonebookContact(0)) break;
                         if (Networking.IsClogged) { }
                         else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "ReceivePhonebook", 0);
                         break;
 
                     case "PhonebookButton1":
-                        _u_HandlePhonebookContact(1);
+                        // CALL dials the bridge's number: the others fill their field only when the bridge filled its own
+                        if (!_u_HandlePhonebookContact(1)) break;
                         if (Networking.IsClogged) { }
                         else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "ReceivePhonebook", 1);
                         break;
 
                     case "PhonebookButton2":
-                        _u_HandlePhonebookContact(2);
+                        // CALL dials the bridge's number: the others fill their field only when the bridge filled its own
+                        if (!_u_HandlePhonebookContact(2)) break;
                         if (Networking.IsClogged) { }
                         else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "ReceivePhonebook", 2);
                         break;
 
                     case "PhonebookButton3":
-                        _u_HandlePhonebookContact(3);
+                        // CALL dials the bridge's number: the others fill their field only when the bridge filled its own
+                        if (!_u_HandlePhonebookContact(3)) break;
                         if (Networking.IsClogged) { }
                         else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "ReceivePhonebook", 3);
                         break;
 
                     case "PhonebookButton4":
-                        _u_HandlePhonebookContact(4);
+                        // CALL dials the bridge's number: the others fill their field only when the bridge filled its own
+                        if (!_u_HandlePhonebookContact(4)) break;
                         if (Networking.IsClogged) { }
                         else NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, "ReceivePhonebook", 4);
                         break;
@@ -839,9 +878,11 @@ namespace VRPhoneUI
         
 
         
-        private bool IsUserWhitelisted(string displayName)
+        // Relayed call state (SyncCallState, SyncPhonebook) is trusted only from the client the manager names as the
+        // ingress; any player can send any network event, so every receiver asks.
+        private bool _u_IsTrustedSender(VRCPlayerApi player)
         {
-            return Array.IndexOf(whitelistedUsers, displayName) != -1;
+            return mqttManager != null && mqttManager._u_IsIngressPlayer(player);
         }
         
         private void _u_OnConnectionStart()
@@ -860,12 +901,433 @@ namespace VRPhoneUI
             mqttStateTopic     = mqttTopicPrefix + "/state/"     + hashedDisplayName;
             mqttDiscoveryTopic = mqttTopicPrefix + "/discovery/" + hashedDisplayName;
         
-            if (IsUserWhitelisted(_localDisplayName))
-                authorized = true;
+            // the manager decides who bridges (its whitelist, or the UdonMQTT Security Manager's choice)
+            authorized = mqttManager.IsAuthorized;
+            UdonMQTTSecurityManager security = mqttManager._u_GetSecurityManager();
+            if (security != null) security._u_RegisterListener(this);   // _u_SecurityChanged: react at once, not on the next tick
+            _u_RefreshPhoneRole();
         
             activeScreenIndex = maintenanceModeScreenIndex >= 0 ? maintenanceModeScreenIndex : 0;
             activeFrameIndex  = maintenanceModeFrameIndex  >= 0 ? maintenanceModeFrameIndex  : 0;
         }
+        
+        // The security manager's listener call: the manager (registered first) has already taken or dropped the role.
+        public void _u_SecurityChanged()
+        {
+            _u_RefreshAuthorization();
+        }
+        
+        // Follows mqttManager.IsAuthorized every tick (called from the main template before the authorized gate) and on
+        // _u_SecurityChanged. Gaining the role: own the synced state and hand everyone the current screen (the previous
+        // bridge's view stays until our first state arrives). Losing it: the subscription is void (the manager also sent
+        // _u_MQTTUnsubscribedTopic); subscribe again when the role comes back.
+        private void _u_RefreshAuthorization()
+        {
+            _u_RefreshBridgeRole();
+            _u_RefreshPhoneRole();
+        }
+        
+        private void _u_RefreshBridgeRole()
+        {
+            bool now = mqttManager != null && mqttManager.IsAuthorized;
+            if (now == authorized) return;
+            authorized = now;
+            if (authorized)
+            {
+                if (debugMode) Debug.Log("[VRPhoneUI] This client is the MQTT bridge now");
+                // the helper has to prove itself first: online is announced on its first message
+                _bridgeOnline = false;
+                _bridgePlayerId = -1;
+                _bridgePlayerIdSynced = -1;
+                _resetToMaintenanceDeadline = -1f;
+                _u_ScheduleSync();
+            }
+            else
+            {
+                if (debugMode) Debug.Log("[VRPhoneUI] This client is no longer the MQTT bridge");
+                subscribed = false;
+                _subscribeAttempted = false;
+                _resetRetryDeadline = -1f;
+                _controllerHeartbeatDeadline = -1f;
+                _discoveryHeartbeatDeadline = -1f;
+                _resetToMaintenanceDeadline = -1f;
+                _bridgeStatePending = false;
+                _u_BridgeLost("this client stopped bridging");   // maintenance until the new bridge announces itself
+                if (_seatAs == 2) _u_LeaveStation();              // 3.6: seated as the bridge - the station goes with the role
+            }
+        }
+        
+        // The phone role (3.5): the security manager names the phone user (SET / phoneUser / the bridge); without one the
+        // bridge is the phone. Gaining it seats nobody (3.6: SEAT PHONE, SEAT BRIDGE or the MQTT command t1 do); losing it
+        // frees the station when this client sat as the phone user.
+        private void _u_RefreshPhoneRole()
+        {
+            bool now;
+            UdonMQTTSecurityManager security = mqttManager != null ? mqttManager._u_GetSecurityManager() : null;
+            if (security != null) now = security._u_IsLocalPhone();
+            else now = mqttManager != null && mqttManager.IsAuthorized;
+            if (now == _phoneRole) return;
+            _phoneRole = now;
+            if (debugMode) Debug.Log("[VRPhoneUI] This client is " + (now ? "the phone user now" : "no longer the phone user"));
+            if (!now && _seatAs == 1) _u_LeaveStation();
+        }
+        
+        // The phone user (3.5): who sits in the station - the security manager's choice, else the bridge.
+        public bool _u_IsLocalPhoneUser()
+        {
+            return _phoneRole;
+        }
+        
+        public string _u_GetPhoneUserName()
+        {
+            UdonMQTTSecurityManager security = mqttManager != null ? mqttManager._u_GetSecurityManager() : null;
+            if (security != null) return security._u_GetPhoneName();
+            return _u_GetBridgeName();
+        }
+        
+        #region Bridge station (3.4)
+        // The phone user or the bridge is parked in a VRC station (the VR Phone bot at its desk), as Reimajo's PhoneStation
+        // script did with a hardcoded name: here a manager's seat order decides (3.6), and with seatOnJoin a client that already
+        // holds the phone role as it joins still sits down (the inspector's phoneUser, or the bridge without a security manager),
+        // so a parked bot survives a rejoin. Entering a station right after joining is unreliable, so the entry is a burst of retries; every try
+        // re-checks the role. The station's enter / exit events reach this behaviour through a VRPhoneStationRelay on the
+        // station's GameObject (VRChat delivers them only there).
+        private void _u_OnLocalJoined()
+        {
+            if (bridgeStation != null)
+            {
+                VRPhoneStationRelay relay = bridgeStation.gameObject.GetComponent<VRPhoneStationRelay>();
+                if (relay != null) relay._u_SetPhone(this);
+                else Debug.LogWarning("[VRPhoneUI] The bridge station has no VRPhoneStationRelay: the phone cannot tell whether somebody sits in it.");
+            }
+            if (seatOnJoin && _phoneRole) _u_StationBurst(1);
+        }
+        
+        // The retries of an older burst stay queued (delayed events cannot be cancelled); they act only while _seatWanted is
+        // set, so a stand-up in between is not undone by them.
+        private void _u_StationBurst(int seatAs)
+        {
+            if (bridgeStation == null || seatAs == 0) return;
+            _seatAs = seatAs;
+            _seatWanted = true;
+            SendCustomEventDelayedFrames(nameof(_EnterStation), 1);
+            if (stationRetryDelays == null) return;
+            for (int i = 0; i < stationRetryDelays.Length; i++)
+                SendCustomEventDelayedSeconds(nameof(_EnterStation), stationRetryDelays[i]);
+        }
+        
+        // Seats the local player if, and only if, this client still holds the role the seat is for. Underscore-prefixed: not reachable over the network.
+        public void _EnterStation()
+        {
+            if (!_seatWanted || _inStation || bridgeStation == null) return;
+            if (_seatAs == 1 ? !_phoneRole : !authorized) return;
+            VRCPlayerApi local = Networking.LocalPlayer;
+            if (!Utilities.IsValid(local)) return;
+            bridgeStation.UseStation(local);
+        }
+        
+        // A stand-up (the MQTT command t0, NetLeaveStation, losing the seated role): the station is free until the next seat order.
+        private void _u_LeaveStation()
+        {
+            _seatWanted = false;
+            _seatAs = 0;
+            VRCPlayerApi local = Networking.LocalPlayer;
+            if (bridgeStation != null && _inStation && Utilities.IsValid(local)) bridgeStation.ExitStation(local);
+            _inStation = false;
+            if (stationImmobilize && Utilities.IsValid(local)) local.Immobilize(false);
+        }
+        
+        // VRPhoneStationRelay: the local player entered / left the station.
+        public void _u_BridgeStationEntered()
+        {
+            _inStation = true;
+            if (stationImmobilize) Networking.LocalPlayer.Immobilize(true);
+            if (debugMode) Debug.Log("[VRPhoneUI] Seated in the bridge station");
+        }
+        
+        public void _u_BridgeStationExited()
+        {
+            _inStation = false;
+            if (stationImmobilize) Networking.LocalPlayer.Immobilize(false);   // the bot can walk after a respawn
+            if (debugMode) Debug.Log("[VRPhoneUI] Left the bridge station");
+            // a respawn is the bot's way out of the no-exit station; the stand-up holds (3.6: nothing re-seats by itself), also
+            // against an older burst's queued retries
+            _seatWanted = false;
+            _seatAs = 0;
+        }
+        
+        // Who may seat the phone user or the bridge: the security manager's managers (instance owner, whitelisted masters
+        // when enabled); without a security manager the manager's whitelisted players.
+        private bool _u_IsStationManager(VRCPlayerApi player)
+        {
+            if (!Utilities.IsValid(player) || mqttManager == null) return false;
+            UdonMQTTSecurityManager security = mqttManager._u_GetSecurityManager();
+            if (security != null) return security._u_CanManage(player);
+            return mqttManager._u_IsIngressPlayer(player);
+        }
+        
+        public bool _u_HasStation()
+        {
+            return bridgeStation != null;
+        }
+        
+        public bool _u_IsBridgeSeated()
+        {
+            return _inStation;
+        }
+        
+        // 1 while the phone user sits, 2 while the bridge does, 0 when the station is free (3.6)
+        public int _u_GetSeatedAs()
+        {
+            return _inStation ? _seatAs : 0;
+        }
+        
+        public bool _u_CanLocalManageStation()
+        {
+            return _phoneRole || authorized || _u_IsStationManager(Networking.LocalPlayer);
+        }
+        
+        // SEAT PHONE: the phone user into the station - locally when this client is it, otherwise as an event the phone user
+        // validates (a manager or the bridge may order it).
+        public bool _u_RequestSeatPhone()
+        {
+            if (bridgeStation == null || !_u_CanLocalManageStation()) return false;
+            if (_phoneRole)
+            {
+                _u_StationBurst(1);
+                return true;
+            }
+            if (Networking.IsClogged) return false;
+            SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetSeatPhone));
+            return true;
+        }
+        
+        // SEAT BRIDGE (3.6): the bridge client into the station the same way (until 3.5 this method seated the phone user).
+        public bool _u_RequestSeatBridge()
+        {
+            if (bridgeStation == null || !_u_CanLocalManageStation()) return false;
+            if (authorized)
+            {
+                _u_StationBurst(2);
+                return true;
+            }
+            if (Networking.IsClogged) return false;
+            SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetSeatBridge));
+            return true;
+        }
+        
+        // A seat order from the helper (the MQTT commands t1 / t0, on the bridge): t1 seats the phone user (here when this client
+        // is it, else over the network), t0 stands up whoever sits (here, or the seated client over the network).
+        private void _u_OrderStation(bool seat)
+        {
+            if (seat)
+            {
+                if (_phoneRole) { _u_StationBurst(1); return; }
+                if (Networking.IsClogged) return;
+                SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetSeatPhone));
+                return;
+            }
+            if (_inStation || _seatWanted) { _u_LeaveStation(); return; }
+            if (Networking.IsClogged) return;
+            SendCustomNetworkEvent(NetworkEventTarget.Others, nameof(NetLeaveStation));
+        }
+        
+        // Any client can send these; only the addressed client acts (the phone user, the bridge, the seated one), and only for a
+        // player who may manage or for the bridge.
+        [NetworkCallable(maxEventsPerSecond: 2)]
+        public void NetSeatPhone()
+        {
+            if (!_phoneRole) return;
+            VRCPlayerApi caller = NetworkCalling.CallingPlayer;
+            if (!_u_IsStationManager(caller) && !_u_IsTrustedSender(caller)) return;
+            _u_StationBurst(1);
+        }
+        
+        [NetworkCallable(maxEventsPerSecond: 2)]
+        public void NetSeatBridge()
+        {
+            if (!authorized) return;
+            VRCPlayerApi caller = NetworkCalling.CallingPlayer;
+            if (!_u_IsStationManager(caller) && !_u_IsTrustedSender(caller)) return;
+            _u_StationBurst(2);
+        }
+        
+        [NetworkCallable(maxEventsPerSecond: 2)]
+        public void NetLeaveStation()
+        {
+            if (!_inStation && !_seatWanted) return;
+            VRCPlayerApi caller = NetworkCalling.CallingPlayer;
+            if (!_u_IsStationManager(caller) && !_u_IsTrustedSender(caller)) return;
+            _u_LeaveStation();
+        }
+        
+        #endregion
+        
+        #region Bridge presence (3.2)
+        // Any message from the helper proves it is alive: refresh the bridge's deadline and, on the first one after silence,
+        // tell everyone this client bridges. One event per transition, nothing periodic.
+        private void _u_HelperAlive()
+        {
+            _resetToMaintenanceDeadline = Time.time + maintenanceTimeoutSeconds;
+            if (!_bridgeOnline) _u_SetBridgeOnline(true);
+        }
+        
+        // The bridge's own transitions: announce them and refresh the late-joiner snapshot.
+        private void _u_SetBridgeOnline(bool on)
+        {
+            VRCPlayerApi local = Networking.LocalPlayer;
+            _bridgeOnline = on;
+            _bridgePlayerId = (on && Utilities.IsValid(local)) ? local.playerId : -1;
+            _bridgePlayerIdSynced = _bridgePlayerId;
+            if (debugMode) Debug.Log("[VRPhoneUI] Bridge " + (on ? "online" : "offline") + ": telling everyone");
+            _u_SendBridgeState(on);
+            _u_Serialize();
+        }
+        
+        private void _u_SendBridgeState(bool on)
+        {
+            if (Networking.IsClogged)
+            {
+                _bridgeStatePending = true;
+                _bridgeStatePendingValue = on;
+                return;
+            }
+            _bridgeStatePending = false;
+            NetworkCalling.SendCustomNetworkEvent((IUdonEventReceiver)this, NetworkEventTarget.Others, nameof(SyncBridgeState), on);
+        }
+        
+        // The bridge's one presence event: its helper came alive (true) or was lost (false).
+        [NetworkCallable(maxEventsPerSecond: 2)]
+        public void SyncBridgeState(bool online)
+        {
+            VRCPlayerApi caller = NetworkCalling.CallingPlayer;
+            if (!_u_IsTrustedSender(caller)) return;
+            if (online) _u_NoteBridge(caller);
+            else _u_BridgeLost("the bridge reported its helper offline");
+        }
+        
+        // A trusted event from the bridge: remember who bridges. Late joiners who missed the online event learn it from the
+        // first state they see.
+        private void _u_NoteBridge(VRCPlayerApi caller)
+        {
+            if (authorized) return;
+            int id = Utilities.IsValid(caller) ? caller.playerId : -1;
+            if (id < 0) return;
+            if (_bridgeOnline && _bridgePlayerId == id) return;
+            _bridgeOnline = true;
+            _bridgePlayerId = id;
+            if (debugMode) Debug.Log("[VRPhoneUI] The bridge is " + caller.displayName + " (#" + id + ")");
+        }
+        
+        // No bridge any more (it said so, it left, the role moved, or we stopped bridging): maintenance screen.
+        private void _u_BridgeLost(string why)
+        {
+            if (!_bridgeOnline && _bridgePlayerId < 0) return;
+            if (debugMode) Debug.Log("[VRPhoneUI] Bridge lost: " + why);
+            _bridgeOnline = false;
+            _bridgePlayerId = -1;
+            _u_ShowMaintenance();
+        }
+        
+        // Every tick, on every client (the main template calls it outside the authorized gate). The bridge: a pending
+        // presence send and its helper deadline (also while already on the maintenance screen). Everyone else: is the
+        // bridge player still here and still the ingress? OnPlayerLeft covers the normal case; this catches a missed
+        // event and a role that moved.
+        private void _u_BridgeTick()
+        {
+            if (authorized)
+            {
+                if (_bridgeStatePending) _u_SendBridgeState(_bridgeStatePendingValue);
+                if (_bridgeOnline && !mqttManager.Online)
+                {
+                    // the UdonMQTT link itself is gone (pong timeout): the phone helper cannot reach us either, say so now
+                    _resetToMaintenanceDeadline = -1f;
+                    if (debugMode) Debug.LogWarning("[VRPhoneUI] UdonMQTT link lost");
+                    _u_ShowMaintenance();
+                    _u_SetBridgeOnline(false);
+                }
+                else if (_bridgeOnline && _resetToMaintenanceDeadline > 0f && Time.time > _resetToMaintenanceDeadline)
+                {
+                    _resetToMaintenanceDeadline = -1f;
+                    if (debugMode) Debug.LogWarning("[VRPhoneUI] No helper message for " + maintenanceTimeoutSeconds + " s");
+                    _u_ShowMaintenance();
+                    _u_SetBridgeOnline(false);
+                }
+                return;
+            }
+            if (_snapshotPending && _u_IsTrustedSender(Networking.GetOwner(gameObject))) _u_ApplySnapshot();
+            if (_bridgePlayerId < 0) return;
+            VRCPlayerApi p = VRCPlayerApi.GetPlayerById(_bridgePlayerId);
+            if (!Utilities.IsValid(p)) _u_BridgeLost("the bridge player left");
+            else if (!_u_IsTrustedSender(p)) _u_BridgeLost("the bridge role moved");
+        }
+        
+        // The main template's OnDeserialization lands here. The snapshot is trusted only while the bridge owns the object;
+        // right after joining, this client's security manager may not know the ingress yet, so an untrusted snapshot is
+        // kept pending and re-checked every tick until the owner is trusted (or the next snapshot replaces it).
+        private void _u_OnSnapshot()
+        {
+            if (authorized)
+            {
+                _snapshotPending = false;   // the bridge applies nobody's snapshot
+                return;
+            }
+            if (_u_IsTrustedSender(Networking.GetOwner(gameObject))) _u_ApplySnapshot();
+            else
+            {
+                _snapshotPending = true;
+                if (debugMode) Debug.Log("[VRPhoneUI] Snapshot from an owner not known as the bridge: kept pending");
+            }
+        }
+        
+        private void _u_ApplySnapshot()
+        {
+            _snapshotPending = false;
+            _u_OnBridgeSnapshot(_bridgePlayerIdSynced);
+            if (_activeScreenIndexSynced >= 0 && _activeFrameIndexSynced >= 0)
+            {
+                SetActiveByIndex(_activeScreenIndexSynced, _activeFrameIndexSynced);
+                _u_OnDeserialization();
+            }
+        }
+        
+        // For other behaviours (panels, debuggers): is the phone's bridge online, and who bridges?
+        public bool _u_IsBridgeOnline()
+        {
+            return _bridgeOnline;
+        }
+        
+        public int _u_GetBridgePlayerId()
+        {
+            return _bridgePlayerId;
+        }
+        
+        public string _u_GetBridgeName()
+        {
+            if (_bridgePlayerId < 0) return "";
+            VRCPlayerApi p = VRCPlayerApi.GetPlayerById(_bridgePlayerId);
+            return Utilities.IsValid(p) ? p.displayName : "";
+        }
+        
+        private void _u_OnBridgePlayerLeft(VRCPlayerApi player)
+        {
+            if (authorized || _bridgePlayerId < 0 || player == null) return;
+            if (player.playerId == _bridgePlayerId) _u_BridgeLost("the bridge player left");
+        }
+        
+        // Late joiners: the bridge's snapshot names the bridge (-1 while its helper is offline).
+        private void _u_OnBridgeSnapshot(int bridgePlayerId)
+        {
+            if (authorized) return;
+            if (bridgePlayerId < 0)
+            {
+                _u_BridgeLost("the snapshot says the bridge is offline");
+                return;
+            }
+            VRCPlayerApi p = VRCPlayerApi.GetPlayerById(bridgePlayerId);
+            if (Utilities.IsValid(p)) _u_NoteBridge(p);
+        }
+        #endregion
         
         private bool _u_CanDispatch()
         {
@@ -918,7 +1380,7 @@ namespace VRPhoneUI
                     char tag = data[0];
                     if (tag == 'h')
                     {
-                        _resetToMaintenanceDeadline = Time.time + maintenanceTimeoutSeconds;
+                        _u_HelperAlive();
                         _u_OnMQTTStateMessage("hb", "", "");
                     }
                     else if (tag == 's')
@@ -967,12 +1429,20 @@ namespace VRPhoneUI
                             if (state.Length > 0)
                             {
                                 if (debugMode) Debug.Log($"[VRPhoneUI] MQTT state update: state='{state}' caller='{caller}'");
-                                _resetToMaintenanceDeadline = Time.time + maintenanceTimeoutSeconds;
+                                _u_HelperAlive();
                                 _u_OnMQTTStateMessage(state, caller, message);
                             }
                             else { if (debugMode) Debug.LogError("[VRPhoneUI] Unknown state code in: " + data); }
                         }
                         else { if (debugMode) Debug.LogError("[VRPhoneUI] Bad packed state payload: " + data); }
+                    }
+                    else if (tag == 't')
+                    {
+                        // the bridge station over MQTT (3.4): t1 = seat the bridge, t0 = let it stand up. An operator's command on
+                        // the state topic; it says nothing about the phone helper's liveness, so no _u_HelperAlive here.
+                        if (data.Length > 1 && data[1] == '1') _u_OrderStation(true);
+                        else if (data.Length > 1 && data[1] == '0') _u_OrderStation(false);
+                        else { if (debugMode) Debug.LogError("[VRPhoneUI] Bad station payload: " + data); }
                     }
                     else { if (debugMode) Debug.LogError("[VRPhoneUI] Unknown wire tag in: " + data); }
                 }
@@ -991,6 +1461,9 @@ namespace VRPhoneUI
             editorSubscribed        = subscribed;
             editorMqttPublishTopic  = mqttPublishTopic;
             editorMqttStateTopic    = mqttStateTopic;
+            editorBridgeOnline      = _bridgeOnline;
+            editorBridgePlayerId    = _bridgePlayerId;
+            editorInStation         = _inStation;
         }
         #endif
                 
@@ -1032,14 +1505,26 @@ namespace VRPhoneUI
             _discoveryHeartbeatDeadline = Time.time + DISCOVERY_HEARTBEAT_INTERVAL;
         }
         
+        // The main template's deadline ran out (the bridge only since 3.2: nobody else keeps a timer). The bridge tells
+        // everyone its helper is gone with one presence event instead of pushing the maintenance screen.
         private void _u_OnMaintenanceReverted()
         {
             _u_Set_NumberField("");
             _u_Set_StatusField("");
             isRinging = false;
             _dialEnabled = true;
-            if (authorized)
-                _u_BroadcastCallState();
+            if (authorized && _bridgeOnline)
+                _u_SetBridgeOnline(false);
+        }
+        
+        // The maintenance screen, locally: receivers when the bridge is lost, the bridge when its helper is.
+        private void _u_ShowMaintenance()
+        {
+            SetActiveByIndex(maintenanceModeScreenIndex, maintenanceModeFrameIndex);
+            _u_Set_NumberField("");
+            _u_Set_StatusField("");
+            isRinging = false;
+            _dialEnabled = true;
         }
         
         private void _u_OnDeserialization()
@@ -1167,15 +1652,16 @@ namespace VRPhoneUI
                         // Recover from a transient maintenance revert: a heartbeat means the controller is
                         // alive again, so if we're stuck on the maintenance screen with no active call,
                         // return to idle instead of waiting for the next reset. The leading screen check
-                        // short-circuits on the common (not-on-maintenance) path.
+                        // short-circuits on the common (not-on-maintenance) path. 3.2: the heartbeat itself
+                        // is local to the bridge; only this screen change is broadcast.
                         if (activeScreenIndex == maintenanceModeScreenIndex && !inCall && !incomingCall && !isRinging)
                         {
                             if (debugMode) Debug.Log($"[VRPhoneUI] Heartbeat while on maintenance screen, returning to idle");
                             SetActiveByIndex(mainScreenIndex, idleFrameIndex);
                             _u_AddTo_StatusField($"{timestamp}: VR Phone ready");
                             _dialEnabled = true;
+                            _u_BroadcastCallState();
                         }
-                        _u_BroadcastCallState();
                         break;
             }
             if (debugMode) Debug.Log($"[VRPhoneUI] Call state: {state} caller='{caller}'");
@@ -1211,14 +1697,17 @@ namespace VRPhoneUI
         // parameter copy less per event on every player (TicTacToe v3 packing pattern).
         [NetworkCallable(maxEventsPerSecond: 5)]
         public void SyncCallState(int packedNav, string statusField, string numberField) {
-            if (!IsUserWhitelisted(NetworkCalling.CallingPlayer.displayName))
+            // only the client the UdonMQTT Manager names as the ingress drives the call state (3.1)
+            VRCPlayerApi caller = NetworkCalling.CallingPlayer;
+            if (!_u_IsTrustedSender(caller))
                 return;
+            _u_NoteBridge(caller);   // 3.2: a state from the bridge means it is online (late joiners may have missed the announcement)
             _u_CallStateSync(packedNav >> 8, packedNav & 0xFF, statusField, numberField);
         }
         
+        // 3.2: no maintenance deadline here - receivers track the bridge player instead of timing out on silence
         private void _u_CallStateSync(int activeScreen, int activeFrame, string statusField = "", string numberField = "")
         {
-            _resetToMaintenanceDeadline = Time.time + maintenanceTimeoutSeconds;
             SetActiveByIndex(activeScreen, activeFrame);
             _u_Set_StatusField(statusField);
             _u_Set_NumberField(numberField);
@@ -1228,9 +1717,9 @@ namespace VRPhoneUI
         {
             string data = result.Result;
             if (debugMode) Debug.Log($"[VRPhoneUI] Phonebook downloaded ({data.Length} chars)");
-            // Only parse and broadcast when the content actually changed; the periodic
-            // refresh would otherwise resend an identical phonebook to all players every minute.
-            if (data != _syncedPhonebookData)
+            // Parse and broadcast only what is new, so the periodic refresh does not resend the same phonebook to all
+            // players every minute. New = not what the contact arrays hold, or not what the synced copy holds.
+            if (data != _parsedPhonebookData || data != _syncedPhonebookData)
             {
                 _syncedPhonebookData = data;
                 _u_ParsePhonebook(data);
@@ -1248,8 +1737,10 @@ namespace VRPhoneUI
         [NetworkCallable(maxEventsPerSecond: 1)]
         public void SyncPhonebook(string data)
         {
-            if (!IsUserWhitelisted(NetworkCalling.CallingPlayer.displayName))
+            VRCPlayerApi caller = NetworkCalling.CallingPlayer;
+            if (!_u_IsTrustedSender(caller))
                 return;
+            _u_NoteBridge(caller);
             _u_ParsePhonebook(data);
             _u_RefreshPhonebookDisplay();
         }
@@ -1260,26 +1751,27 @@ namespace VRPhoneUI
             _u_Add_DigitToNumberField(digit);
         }
         
-        private void _u_HandlePhonebookContact(int index)
+        // True when the contact's number went into the number field.
+        private bool _u_HandlePhonebookContact(int index)
         {
-            if (index < 0 || phonebookNumbers == null || index >= phonebookNumbers.Length) return;
+            if (index < 0 || phonebookNumbers == null || index >= phonebookNumbers.Length) return false;
             string number = phonebookNumbers[index];
-            if (string.IsNullOrEmpty(number)) return;
+            if (string.IsNullOrEmpty(number)) return false;
             if (inCall)
             {
                 if (conferenceEnabled)
                 {
                     _u_SentInput("f" + number); // startconference command (tag wire format)
                 }
+                return false;
             }
-            else
-            {
-                _u_Set_NumberField(number);
-            }
+            _u_Set_NumberField(number);
+            return true;
         }
         
         private void _u_ParsePhonebook(string data)
         {
+            _parsedPhonebookData = data;
             string[] lines = data.Split('\n');
             int count = Mathf.Min(lines.Length, 5);
             for (int i = 0; i < 5; i++) { phonebookNames[i] = ""; phonebookNumbers[i] = ""; }

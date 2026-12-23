@@ -1,19 +1,27 @@
 {
   "name": "de.ott-labs.vr-phone-world-edition",
-  "version": "3.6.2",
+  "version": "3.7.0",
   "displayName": "VR Phone World Edition",
   "description": "A VR Phone prop for VRChat worlds with SIP/VoIP integration via MQTT. Built on the OTT UI Builder package.",
   "unity": "2022.3",
   "license": "MIT",
+  "documentationUrl": "https://github.com/Eurofurence-VR/VR-Phone-World-Edition/blob/main/Documentation~/Setup%20Guide.md",
   "author": {
     "name": "OT&T Labs",
     "url": "https://ott-labs.de"
   },
   "vpmDependencies": {
     "com.vrchat.worlds": ">=3.7.0",
-    "de.ott-labs.udonmqtt": ">=2.3.0",
+    "de.ott-labs.udonmqtt": ">=2.9.0",
     "de.ott-labs.scriban-gen": ">=1.0.4",
-    "de.ott-labs.ott-ui-builder": ">=1.0.0"
+    "de.ott-labs.ott-ui-builder": ">=1.3.0"
   },
-  "url": "https://s3.ott-labs.de/eurofurence-vr/de.ott-labs.vr-phone-world-edition/3.6.2/de.ott-labs.vr-phone-world-edition-3.6.2.zip"
+  "samples": [
+    {
+      "displayName": "VR Phone Demo",
+      "description": "The phone on a desk with the seat of the phone account. Bake the controller first, see Documentation~/Setup Guide.md.",
+      "path": "Samples~/VR Phone Demo"
+    }
+  ],
+  "url": "https://s3.ott-labs.de/eurofurence-vr/de.ott-labs.vr-phone-world-edition/3.7.0/de.ott-labs.vr-phone-world-edition-3.7.0.zip"
 }

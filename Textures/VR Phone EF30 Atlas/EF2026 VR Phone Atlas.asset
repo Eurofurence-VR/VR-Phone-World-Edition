@@ -4932,7 +4932,7 @@ MonoBehaviour:
         tintGradientDirection: 1
         textSource:
           text: Call
-          font: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
+          font: {fileID: 11400000, guid: 7ad2af1e9bcd4e942aac42ec537d4439, type: 2}
           fontStyle: 0
           autoSize: 0
           fontSize: 16
@@ -8228,7 +8228,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: a5e242edc1595274a960aaf9889de91e, type: 3}
+        texture: {fileID: 2800000, guid: b59dc8d27d230ad47862d7a15c7de7e3, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -13338,7 +13338,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: a5e242edc1595274a960aaf9889de91e, type: 3}
+        texture: {fileID: 2800000, guid: b59dc8d27d230ad47862d7a15c7de7e3, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -20795,7 +20795,7 @@ MonoBehaviour:
         locked: 0
         sourceType: 1
         texture: {fileID: 0}
-        sprite: {fileID: 21300000, guid: a5e242edc1595274a960aaf9889de91e, type: 3}
+        sprite: {fileID: 21300000, guid: b59dc8d27d230ad47862d7a15c7de7e3, type: 3}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
         gradientDirection: 1
@@ -20864,7 +20864,7 @@ MonoBehaviour:
         tintGradientDirection: 1
         textSource:
           text: Accept
-          font: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
+          font: {fileID: 11400000, guid: 7ad2af1e9bcd4e942aac42ec537d4439, type: 2}
           fontStyle: 0
           autoSize: 0
           fontSize: 16
@@ -22222,7 +22222,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: a5e242edc1595274a960aaf9889de91e, type: 3}
+        texture: {fileID: 2800000, guid: b59dc8d27d230ad47862d7a15c7de7e3, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -29475,7 +29475,7 @@ MonoBehaviour:
         locked: 0
         sourceType: 1
         texture: {fileID: 0}
-        sprite: {fileID: 21300000, guid: a5e242edc1595274a960aaf9889de91e, type: 3}
+        sprite: {fileID: 21300000, guid: b59dc8d27d230ad47862d7a15c7de7e3, type: 3}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
         gradientDirection: 1
@@ -29544,7 +29544,7 @@ MonoBehaviour:
         tintGradientDirection: 1
         textSource:
           text: Hang Up
-          font: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
+          font: {fileID: 11400000, guid: 7ad2af1e9bcd4e942aac42ec537d4439, type: 2}
           fontStyle: 0
           autoSize: 0
           fontSize: 16
@@ -34472,7 +34472,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: a5e242edc1595274a960aaf9889de91e, type: 3}
+        texture: {fileID: 2800000, guid: b59dc8d27d230ad47862d7a15c7de7e3, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -39582,7 +39582,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: a5e242edc1595274a960aaf9889de91e, type: 3}
+        texture: {fileID: 2800000, guid: b59dc8d27d230ad47862d7a15c7de7e3, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -44357,10 +44357,10 @@ MonoBehaviour:
         tintGradientDirection: 1
         textSource:
           text: The VR Phone is currently offline :(
-          font: {fileID: 11400000, guid: 12e96feda33ac28458d750a793b6b6db, type: 2}
+          font: {fileID: 11400000, guid: b3376f5c56c77f643949dd914c84492a, type: 2}
           fontStyle: 0
           autoSize: 0
-          fontSize: 32
+          fontSize: 21
           minSize: 12
           maxSize: 64
           color: {r: 1, g: 1, b: 1, a: 1}
@@ -45323,7 +45323,7 @@ MonoBehaviour:
         enabled: 0
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -46649,7 +46649,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -46853,7 +46853,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -47229,7 +47229,7 @@ MonoBehaviour:
         tintGradientDirection: 1
         textSource:
           text: Return
-          font: {fileID: 11400000, guid: 548c21afde0b0494a9a8511b3053e682, type: 2}
+          font: {fileID: 11400000, guid: e9c5f73ee19125247812a4093d4395d9, type: 2}
           fontStyle: 0
           autoSize: 0
           fontSize: 14
@@ -47883,7 +47883,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -48087,7 +48087,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -48291,7 +48291,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -48699,7 +48699,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -48903,7 +48903,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -49483,7 +49483,7 @@ MonoBehaviour:
         tintGradientDirection: 1
         textSource:
           text: Return
-          font: {fileID: 11400000, guid: 548c21afde0b0494a9a8511b3053e682, type: 2}
+          font: {fileID: 11400000, guid: e9c5f73ee19125247812a4093d4395d9, type: 2}
           fontStyle: 0
           autoSize: 0
           fontSize: 14
@@ -50341,7 +50341,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -50749,7 +50749,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -50953,7 +50953,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -51157,7 +51157,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -51533,7 +51533,7 @@ MonoBehaviour:
         tintGradientDirection: 1
         textSource:
           text: Return
-          font: {fileID: 11400000, guid: 548c21afde0b0494a9a8511b3053e682, type: 2}
+          font: {fileID: 11400000, guid: e9c5f73ee19125247812a4093d4395d9, type: 2}
           fontStyle: 0
           autoSize: 0
           fontSize: 14
@@ -51667,7 +51667,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0
@@ -51871,7 +51871,7 @@ MonoBehaviour:
         enabled: 1
         locked: 0
         sourceType: 0
-        texture: {fileID: 2800000, guid: 02a4e51b74123324db8b1db398212d20, type: 3}
+        texture: {fileID: 2800000, guid: 5daa39adc75944669209bf66910b0e9a, type: 3}
         sprite: {fileID: 0}
         solidColor: {r: 0, g: 0, b: 0, a: 1}
         colorFillMode: 0

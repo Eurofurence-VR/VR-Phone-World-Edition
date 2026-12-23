@@ -45,14 +45,14 @@ The same packages from GitHub (add both):
 | Package | Version | Provides |
 |---|---|---|
 | `com.vrchat.worlds` | >= 3.7.0 | VRChat Worlds SDK, UdonSharp |
-| `de.ott-labs.udonmqtt` | >= 2.2.0 | UdonMQTT (MQTT bridge, `UdonMQTTManager`, the optional `UdonMQTTSecurityManager`) |
+| `de.ott-labs.udonmqtt` | >= 2.9.0 | UdonMQTT (MQTT bridge, `UdonMQTTManager`, the optional `UdonMQTTSecurityManager`) |
 | `de.ott-labs.scriban-gen` | >= 1.0.4 | ScribanGen (`.sbn` template importer and engine) |
-| `de.ott-labs.ott-ui-builder` | >= 1.0.0 | OTT UI Builder (layout asset, atlas baker, script generation, canvas builder) |
-| `com.unity.textmeshpro` | 3.0.6 | TextMeshPro, comes with the VRChat world template (not declarable via VPM) |
+| `de.ott-labs.ott-ui-builder` | >= 1.3.0 | OTT UI Builder (layout asset, atlas baker, script generation, canvas builder) |
+| `com.unity.textmeshpro` | 3.0.6 | TextMeshPro, comes with the VRChat world template (not declarable via VPM); part of `com.unity.ugui` in Unity 6 |
 
 ### Post-install: bake the controller
 
-The release ZIP deliberately does **not** include the generated `VRPhoneController.cs`/`.asset` (they would clash with any baked output in `Assets/`). After installing into `Packages/`, the layout asset is read-only: open it in the layout editor (`OTT Labs -> UI Builder -> Layout Editor`) and use **Checkout Atlas to Assets/**, or just bake - packaged layouts are checked out automatically to `Assets/OTT UI Generated/<layout name>`. Then bake the script and build the canvas.
+The release ZIP deliberately does **not** include the generated `VRPhoneController.cs`/`.asset` (they would clash with any baked output in `Assets/`). In a fresh project the phone's **Udon** object therefore shows a missing script until you bake the controller once: [Setup, step 2](#2-bake-the-controller).
 
 ---
 
@@ -73,30 +73,32 @@ The generic UI tooling (layout ScriptableObject, atlas baker, Scriban script gen
 
 ## Setup
 
-### 1. Place prefabs
+The [setup guide](Documentation~/Setup%20Guide.md) goes through every step with pictures, from the empty world to the phone system. The package also contains the finished **demo scene**: import it under **Window > Package Manager > VR Phone World Edition > Samples**.
 
-Drop **video-phone-public low poly.prefab** into your scene. An `UdonMQTTManager` must also be present - it ships with the **UdonMQTT** package.
+### 1. Place the phone
 
-### 2. Configure `VRPhoneController` inspector
+Drop **video-phone-public low poly.prefab** into a scene that has a **UdonMQTT Manager** (from the UdonMQTT package), select the phone and assign the manager in its **Canvas Builder**. The phone brings the MQTT slot `3` and the topic `udonmqtt/vrphone`, the default of UdonMQTT-VRPhone; enter a `connectionId` or `mqttTopicPrefix` in the Canvas Builder only to replace them. The phone can be scaled: with **Scale With Object** (on in the prefab) its screen follows.
+
+### 2. Bake the controller
+
+Click **Open Canvas Builder** in the Canvas Builder, then **Checkout Atlas to Assets/**, because the layout in the package is read-only. Tick *Bake & Attach Udon Script* and *Build Canvas & Bake Udon Script values* and press **Build**. When Unity has compiled the script, the build finishes by itself: hit areas, screen data and the values of the Canvas Builder are then in the controller.
+
+### 3. Check `VRPhoneController`
+
+It sits on the phone's child **Udon**.
 
 | Field | Description |
 |---|---|
 | `targetRenderer` | The phone's mesh renderer (uses the VR Phone UI shader). |
-| `mqttManager` | Reference to the `UdonMQTTManager` in the scene. |
+| `mqttManager` | The `UdonMQTTManager` in the scene. It decides which client bridges: put the bridge account's display name on its whitelist. |
 | `connectionID` | MQTT subscription slot (0-254). Must be unique per UdonMQTT consumer. |
-| `mqttTopicPrefix` | Base topic, e.g. `udonmqtt/vrphone`. Must match the helper app config. |
+| `mqttTopicPrefix` | Base topic. Must match the **Base Topic** of the helper app. |
 | `phonebookUrl` | HTTP URL the authorized client downloads the phonebook from (default `http://127.0.0.1:9186/phonebook.txt`). |
-
-The phone's own `whitelistedUsers` list is gone in 3.1: the `UdonMQTTManager` (and its security manager, if any) decides which client bridges. Put the bridge account's display name on the manager's whitelist instead. After regenerating a controller from the 3.1 templates, prune the stale `whitelistedUsers` entry from the UdonBehaviour's variable table (it keeps no assets, so it is harmless if left).
 | `updateLoopIntervalSeconds` | Update loop tick rate (default: 2s). |
 | `maintenanceTimeoutSeconds` | Seconds without a heartbeat/state before reverting to the maintenance screen (default: 60s). |
-| `debugMode` | Enable verbose logging. |
+| `debugMode` | Verbose logging. |
 
-Screen/frame index fields and atlas arrays are populated automatically by the canvas builder - do not set them manually.
-
-### 3. Build the canvas
-
-Open `OTT Labs -> UI Builder -> Layout Editor`, assign the atlas layout asset (**EF2026 VR Phone Atlas.asset** in `Textures/VR Phone EF30 Atlas/`, or its checkout under `Assets/`), select the prefab's `OTTUICanvasBuilder` scene reference and press **Build** with *Build Canvas & Bake Udon Script values* ticked. This rebuilds the hit-detection canvas and populates the controller's index fields and UV arrays.
+The build fills the screen and frame index fields and the atlas arrays; do not set them by hand. The fields of the seat are in [Bridge station](#bridge-station-34-manual-seats-since-36).
 
 ### 4. Configure the helper app
 
@@ -263,18 +265,6 @@ Put a **`VRPhoneStationRelay`** (this package, `Udon/`) on the station's GameObj
 
 API: `_u_RequestSeatPhone()` and `_u_RequestSeatBridge()` from a world button (locally when the caller holds that role, otherwise the `NetSeatPhone` / `NetSeatBridge` event, which the addressed client accepts only from a player the UdonMQTT Security Manager lets manage, or from the bridge); `NetLeaveStation` stands the seated client up the same way. Read `_u_HasStation()`, `_u_IsBridgeSeated()` (anyone seated), `_u_GetSeatedAs()` (1 the phone user, 2 the bridge, 0 free), `_u_CanLocalManageStation()`, `_u_IsLocalPhoneUser()`, `_u_GetPhoneUserName()`.
 
----|---|
-| `bridgeStation` | The `VRCStation` (seated, immobilised, no exit). Empty = no station handling. |
-| `reseatAfterExit` | Default for RE-SEAT. Off: a respawn lets the bot leave the no-exit station, as with the original script. On: it sits down again. |
-| `stationRetryDelays` | The retry burst. |
-| `stationImmobilize` | Also `Immobilize` the seated player; released on exit. |
-
-Put a **`VRPhoneStationRelay`** (this package, `Udon/`) on the station's GameObject with the controller as its `phone`: VRChat delivers a station's enter / exit events only to behaviours on that object, and the relay forwards the local player's to the controller.
-
-Since 3.5 the station holds the **phone user**, which can be another client than the bridge (UdonMQTT 2.3: the security manager's `phoneUser` or an in-world SET; without one the bridge is the phone). The bridge forwards the MQTT `t1` / `t0` commands to it (`NetSeatBridge` / `NetLeaveStation`, accepted from the bridge or a manager). `_u_IsLocalPhoneUser()`, `_u_GetPhoneUserName()`.
-
-Ways to seat the bridge: `_u_RequestSeatBridge()` from a world button (locally when the caller is the bridge, otherwise the `NetSeatBridge` event, which the bridge accepts only from a player the UdonMQTT Security Manager lets manage, or a whitelisted player without one); the MQTT command `t1` on the state topic (`t0` releases it); a bridge role change. RE-SEAT is changed in-world with `_u_RequestSetReseat(bool)` (`NetSetReseat`, validated the same way, and carried in the bridge's snapshot for late joiners). Read `_u_HasStation()`, `_u_IsBridgeSeated()`, `_u_GetReseat()`, `_u_CanLocalManageStation()`.
-
 ---
 
 ## MQTT Topics
@@ -362,6 +352,11 @@ VR Phone World Edition/
 ├── LICENSE.md                         <- MIT license
 ├── VR Phone UI.shader                 <- Root unlit UI shader
 │
+├── Documentation~/
+│   └── Setup Guide.md                 <- Setup with pictures
+├── Samples~/
+│   └── VR Phone Demo/                 <- Demo scene (import it in the Package Manager)
+│
 ├── Editor/
 │   ├── OttLabs.VRPhone.Editor.asmdef
 │   ├── VRPhoneDebugWindow.cs
@@ -390,7 +385,7 @@ VR Phone World Edition/
 │       └── PrevCredits.sbn
 │
 ├── Fonts/
-│   └── IBM/                           <- IBM Plex TMP SDF assets (OFL 1.1, see LICENSE.txt inside)
+│   └── IBM/                           <- IBM Plex TMP SDF assets (OFL 1.1, see LICENSE.txt inside); the four the layout uses hold all Latin-1 characters
 │
 ├── Prefabs/
 │   └── video-phone-public low poly.prefab

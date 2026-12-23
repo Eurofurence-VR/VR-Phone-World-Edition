@@ -11,8 +11,13 @@ using VRC.SDKBase;
 [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
 public class VRPhoneStationRelay : UdonSharpBehaviour
 {
-    [SerializeField, Tooltip("The VRPhoneController whose bridgeStation this is.")]
+    [SerializeField, Tooltip("The VRPhoneController whose bridgeStation this is. The controller enters itself here when the player joins, so the field can stay empty.")]
     private UdonSharpBehaviour phone;
+
+    public void _u_SetPhone(UdonSharpBehaviour controller)
+    {
+        phone = controller;
+    }
 
     public override void OnStationEntered(VRCPlayerApi player)
     {

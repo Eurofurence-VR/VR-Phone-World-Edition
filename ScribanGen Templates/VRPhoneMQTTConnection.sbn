@@ -72,7 +72,7 @@ using VRC.Udon.Common.Interfaces;
 
         #region Bridge station (3.4)
         [Header("Bridge station (optional)")]
-        [SerializeField, Tooltip("The VRC Station a manager parks the phone user (SEAT PHONE, the MQTT command t1) or the bridge (SEAT BRIDGE) in: seated, immobilised, no exit. Put a VRPhoneStationRelay on the station's GameObject with this controller as its phone, so the station's enter / exit events reach the phone. Empty = no station.")]
+        [SerializeField, Tooltip("The VRC Station a manager parks the phone user (SEAT PHONE, the MQTT command t1) or the bridge (SEAT BRIDGE) in: seated, immobilised, no exit. Put a VRPhoneStationRelay on the station's GameObject, so the station's enter / exit events reach the phone. Empty = no station.")]
         private VRCStation bridgeStation;
         [SerializeField, Tooltip("Seat a client that already holds the phone role as it joins (the inspector's phoneUser, or the bridge without a security manager), so a parked bot survives a rejoin. Off: seats happen only through SEAT PHONE / SEAT BRIDGE or the MQTT command t1.")]
         private bool seatOnJoin = true;
@@ -229,6 +229,12 @@ public string _u_GetPhoneUserName()
 // station's GameObject (VRChat delivers them only there).
 private void _u_OnLocalJoined()
 {
+    if (bridgeStation != null)
+    {
+        VRPhoneStationRelay relay = bridgeStation.gameObject.GetComponent<VRPhoneStationRelay>();
+        if (relay != null) relay._u_SetPhone(this);
+        else Debug.LogWarning("[VRPhoneUI] The bridge station has no VRPhoneStationRelay: the phone cannot tell whether somebody sits in it.");
+    }
     if (seatOnJoin && _phoneRole) _u_StationBurst(1);
 }
 
